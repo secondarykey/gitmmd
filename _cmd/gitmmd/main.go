@@ -6,6 +6,7 @@
 package main
 
 import (
+	_ "embed"
 	"flag"
 	"fmt"
 	"os"
@@ -13,6 +14,11 @@ import (
 
 	"github.com/secondarykey/gitmmd"
 )
+
+// version はコマンドのバージョン。_cmd/gitmmd/version(唯一の正)を埋め込む
+//
+//go:embed version
+var version string
 
 type patterns []string
 
@@ -31,11 +37,16 @@ func main() {
 	dir := flag.String("C", "", "このフォルダのリポジトリを描く")
 	theme := flag.String("theme", "", "mermaid のテーマ("+strings.Join(gitmmd.Themes, "・")+")")
 	md := flag.Bool("md", false, "```mermaid で囲む")
+	showVersion := flag.Bool("version", false, "バージョンを出す")
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "使い方: gitmmd [オプション] [起点のブランチ]")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
+	if *showVersion {
+		fmt.Println("gitmmd", strings.TrimSpace(version))
+		return
+	}
 	if flag.NArg() > 1 {
 		flag.Usage()
 		os.Exit(2)

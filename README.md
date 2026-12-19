@@ -20,6 +20,7 @@ gitmmd -w 0                 # 件名を出さない(既定は 16 文字まで)
 gitmmd -tb                  # 縦向きに描く
 gitmmd -theme dark          # mermaid のテーマ(default・dark・forest・neutral・base)
 gitmmd -md                  # ```mermaid で囲む
+gitmmd --version            # バージョンを出す
 ```
 
 `-fetch` を付けるか、先に `git fetch --prune` しておくと、origin の状態が今のものになる。
