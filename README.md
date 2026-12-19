@@ -18,6 +18,7 @@ gitmmd -fold 3              # push していないコミットが 3 個を超え
 gitmmd -tag 3               # タグを新しい順に 3 個付ける(既定は 2 個。0 で付けない)
 gitmmd -w 0                 # 件名を出さない(既定は 16 文字まで)
 gitmmd -tb                  # 縦向きに描く
+gitmmd -theme dark          # mermaid のテーマ(default・dark・forest・neutral・base)
 gitmmd -md                  # ```mermaid で囲む
 ```
 

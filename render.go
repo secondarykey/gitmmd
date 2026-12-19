@@ -13,7 +13,11 @@ func (b *builder) render() string {
 	order := b.order()
 
 	var sb strings.Builder
-	fmt.Fprintf(&sb, "%%%%{init: {'gitGraph': {'mainBranchName': '%s'}}}%%%%\n", b.baseName)
+	theme := ""
+	if b.opt.Theme != "" {
+		theme = fmt.Sprintf("'theme': '%s', ", b.opt.Theme)
+	}
+	fmt.Fprintf(&sb, "%%%%{init: {%s'gitGraph': {'mainBranchName': '%s'}}}%%%%\n", theme, b.baseName)
 	if b.opt.TB {
 		sb.WriteString("gitGraph TB:\n")
 	} else {

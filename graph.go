@@ -16,6 +16,7 @@ type Options struct {
 	Fold  int      // push していないコミットがこの数を超えて続いたらまとめる。0 ならまとめない
 	TB    bool     // 縦向きに描く
 	Skip  []string // 描かないブランチ(path.Match のパターン)
+	Theme string   // mermaid のテーマ。空なら指定しない
 }
 
 const (

@@ -26,6 +26,7 @@ func main() {
 	fetch := flag.Bool("fetch", false, "描く前に git fetch --prune --all する")
 	tb := flag.Bool("tb", false, "縦向きに描く")
 	dir := flag.String("C", "", "このフォルダのリポジトリを描く")
+	theme := flag.String("theme", "", "mermaid のテーマ(default・dark・forest・neutral・base)")
 	md := flag.Bool("md", false, "```mermaid で囲む")
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "使い方: gitmmd [オプション] [起点のブランチ]")
@@ -34,6 +35,13 @@ func main() {
 	flag.Parse()
 	if flag.NArg() > 1 {
 		flag.Usage()
+		os.Exit(2)
+	}
+
+	switch *theme {
+	case "", "default", "dark", "forest", "neutral", "base":
+	default:
+		fmt.Fprintf(os.Stderr, "gitmmd: テーマ %q はありません(default・dark・forest・neutral・base)\n", *theme)
 		os.Exit(2)
 	}
 
@@ -51,6 +59,7 @@ func main() {
 		Fold:  *fold,
 		TB:    *tb,
 		Skip:  skip,
+		Theme: *theme,
 	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "gitmmd:", err)

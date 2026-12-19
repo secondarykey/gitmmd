@@ -154,6 +154,14 @@ gitGraph TB:
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 
+	got, err = Build(g, Options{Base: "origin/main", Theme: "dark", Skip: []string{"claude/*"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(got, "%%{init: {'theme': 'dark', 'gitGraph': {'mainBranchName': 'origin/main'}}}%%\n") {
+		t.Errorf("テーマが無い:\n%s", got)
+	}
+
 	// まとめる数に届かなければ 1 つずつ描く
 	got, err = Build(g, Options{Base: "origin/main", Fold: 4, Skip: []string{"claude/*"}})
 	if err != nil {
