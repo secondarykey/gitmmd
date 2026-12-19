@@ -1,0 +1,42 @@
+---
+name: gitmmd
+description: Show the branch state of the current Git repository as a Mermaid gitGraph, generated with the gitmmd command. Use when the user runs /gitmmd or asks to show a GitGraph, a branch graph, or how the local branches relate to origin.
+---
+
+# gitmmd
+
+Draw the local branches of the current Git repository as a Mermaid gitGraph and explain it briefly.
+
+## Steps
+
+1. Check that gitmmd is installed with `gitmmd --version`.
+   If it is missing, tell the user to install it with
+   `go install github.com/secondarykey/gitmmd/_cmd/gitmmd@latest` and stop. Do not install it yourself.
+2. Always run it with `-fetch`. If the user gave arguments, pass them after it.
+   Without a base branch, the base is origin's default branch (origin/HEAD, else origin/main or origin/master).
+   Main arguments:
+   - `<base branch>` — the branch to start from, such as `origin/main`
+   - `-tag N` — number of newest tags to show (default 2, 0 for none)
+   - `-fold N` — collapse runs of more than N unpushed commits
+   - `-x <pattern>` — leave out matching branches, such as `-x 'claude/*'` (repeatable)
+   - `-tb` — draw top to bottom
+   - `-C <dir>` — draw the repository in another folder
+   - `-theme <name>` — mermaid theme: default, dark, forest, neutral or base
+   - `-w N` — characters of each commit subject to show (default 16, 0 for none)
+3. Show the output as is, in a ```mermaid code block.
+4. Below the graph, explain briefly:
+   - branches with unpushed commits, and how many commits each is ahead of origin
+   - branches that are not merged into the base yet
+   - branches that look safe to delete
+5. This is read-only. Change nothing other than the fetch.
+
+## Errors
+
+- In a repository with no origin, drop `-fetch` and run again with a local branch name as the base, such as `gitmmd main`.
+
+## How to read the graph
+
+- The first line is the base branch. Collapsed runs of commits are shown as `⋯ N件` (N commits) with a cross mark.
+- Highlighted (filled square) commits exist on no origin branch, so they are not pushed.
+- Branches pointing at the same commit are joined with `・` into one line.
+- A local branch that is only behind the base gets no line; its name is written on the base commit as `手元の <name>` (local <name>).

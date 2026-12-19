@@ -25,6 +25,22 @@ gitmmd --version            # バージョンを出す
 
 `-fetch` を付けるか、先に `git fetch --prune` しておくと、origin の状態が今のものになる。
 
+## Agent skill
+
+`_docs/skills/gitmmd/SKILL.md` is a skill for coding agents: it runs gitmmd in the current repository (always with `-fetch`), shows the gitGraph and explains which branches are unpushed, unmerged or safe to delete.
+
+To use it with Claude Code, copy the folder into your skills folder:
+
+```
+# macOS / Linux
+mkdir -p ~/.claude/skills && cp -r _docs/skills/gitmmd ~/.claude/skills/
+
+# Windows (PowerShell)
+Copy-Item -Recurse _docs/skills/gitmmd "$HOME/.claude/skills/"
+```
+
+Then run `/gitmmd` or ask for a GitGraph of the repository. gitmmd itself must be installed first (see above). Other agents can read the same file as plain instructions.
+
 ## Go から使う
 
 ```go
