@@ -1,3 +1,3 @@
-module github.com/secondarykey/gg
+module github.com/secondarykey/gitmmd
 
 go 1.22

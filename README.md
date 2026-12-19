@@ -1,18 +1,18 @@
-# gg
+# gitmmd
 
 Git リポジトリの手元のブランチを、指定したブランチを起点にした Mermaid の gitGraph で出す。
 
 ```
-go install github.com/secondarykey/gg@latest
+go install github.com/secondarykey/gitmmd@latest
 ```
 
 手元から入れるときは、このフォルダで `go install .`。
 
 ```
-gg origin/main      # origin/main を起点にする
-gg                  # origin/HEAD(無ければ origin/main・origin/master)を起点にする
-gg -md origin/main  # ```mermaid で囲む
-gg -w 0             # 件名を出さない(既定は 16 文字まで)
+gitmmd origin/main      # origin/main を起点にする
+gitmmd                  # origin/HEAD(無ければ origin/main・origin/master)を起点にする
+gitmmd -md origin/main  # ```mermaid で囲む
+gitmmd -w 0             # 件名を出さない(既定は 16 文字まで)
 ```
 
 先に `git fetch --prune` しておくと、origin の状態が今のものになる。

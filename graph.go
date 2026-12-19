@@ -140,7 +140,7 @@ func (b *builder) resolveBase() error {
 			}
 		}
 		if name == "" {
-			return fmt.Errorf("origin/HEAD・origin/main・origin/master が無いので、起点のブランチを渡してください(例: gg origin/develop)")
+			return fmt.Errorf("origin/HEAD・origin/main・origin/master が無いので、起点のブランチを渡してください(例: gitmmd origin/develop)")
 		}
 	}
 	h, err := b.g.revParse(name)

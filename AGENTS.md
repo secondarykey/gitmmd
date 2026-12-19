@@ -2,7 +2,7 @@
 
 ## これは何か
 
-`gg [起点のブランチ]` を Git リポジトリの中で打つと、手元のブランチを Mermaid の gitGraph にして標準出力へ出す Go の CLI。
+`gitmmd [起点のブランチ]` を Git リポジトリの中で打つと、手元のブランチを Mermaid の gitGraph にして標準出力へ出す Go の CLI。
 描き方の決まりは README.md の「描き方」。決まりを変えるときは README.md も合わせて直す。
 
 ## コマンド
