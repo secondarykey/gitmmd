@@ -11,6 +11,7 @@ import (
 type Options struct {
 	Base  string // 起点のブランチ。空なら origin/HEAD
 	Width int    // 件名を何文字まで出すか。0 なら件名を出さない
+	Tags  int    // 新しい順に何個のタグを付けるか
 }
 
 const (
@@ -289,14 +290,14 @@ func (b *builder) findMerges() {
 	}
 }
 
-// readTags は最新と 1 つ前のタグを読む
+// readTags は新しい順に Tags 個のタグを読む
 func (b *builder) readTags() error {
 	ts, err := b.g.lines("tag", "--sort=-creatordate")
 	if err != nil {
 		return err
 	}
 	for i, t := range ts {
-		if i >= 2 {
+		if i >= b.opt.Tags {
 			break
 		}
 		h, err := b.g.revParse(t)

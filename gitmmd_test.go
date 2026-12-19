@@ -63,7 +63,7 @@ func TestBuild(t *testing.T) {
 	git("branch", "-f", "main", c2)
 	git("checkout", "-q", "feat")
 
-	got, err := Build(g, Options{Width: 16})
+	got, err := Build(g, Options{Width: 16, Tags: 2})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,6 +88,16 @@ gitGraph
 `
 	if got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+
+	// -tag 1 なら最新の v2 だけ。v1 のあったところは分かれ目なので点は残る
+	got, err = Build(g, Options{Width: 16, Tags: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want = strings.Replace(want, `" tag: "v1"`, `"`, 1)
+	if got != want {
+		t.Errorf("-tag 1 got:\n%s\nwant:\n%s", got, want)
 	}
 }
 
