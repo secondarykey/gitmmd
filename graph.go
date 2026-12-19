@@ -479,7 +479,7 @@ func (b *builder) runBefore(from, to string) error {
 		if err != nil {
 			return err
 		}
-		b.add(0, to+"^", fmt.Sprintf("⋯ %d件", n), typeReverse, c.Time)
+		b.add(0, to+"^", fmt.Sprintf("⋯ +%d", n), typeReverse, c.Time)
 		return nil
 	}
 }
@@ -493,7 +493,7 @@ func (b *builder) single(li int, h string, labels []string) (*node, error) {
 	label := short(h)
 	if li == 0 {
 		if len(labels) > 0 {
-			label += " 手元の " + strings.Join(labels, "・")
+			label += " @" + strings.Join(labels, " @")
 		}
 	} else if s := b.subject(c.Subject); s != "" {
 		label += " " + s
@@ -518,7 +518,7 @@ func (b *builder) run(li int, from, to string) (*node, error) {
 	if err != nil {
 		return nil, err
 	}
-	return b.add(li, to, fmt.Sprintf("⋯ %d件", n), typeReverse, c.Time), nil
+	return b.add(li, to, fmt.Sprintf("⋯ +%d", n), typeReverse, c.Time), nil
 }
 
 func (b *builder) add(li int, h, label, typ string, t int64) *node {
@@ -586,7 +586,7 @@ func (b *builder) lineNodes(li int) error {
 				return err
 			}
 			c := local[len(local)-1]
-			put(b.add(li, last, fmt.Sprintf("⋯ %d件 未push", n), typeReverse, c.Time), last)
+			put(b.add(li, last, fmt.Sprintf("⋯ ↑%d", n), typeReverse, c.Time), last)
 			return nil
 		}
 		for _, c := range local {
@@ -613,7 +613,7 @@ func (b *builder) lineNodes(li int) error {
 				return err
 			}
 			if merged {
-				n.label = b.uniq(short(c.Hash) + " " + b.lines[src.line].label + " を取り込み")
+				n.label = b.uniq(short(c.Hash) + " ⇐ " + b.lines[src.line].label)
 			}
 			put(n, c.Hash)
 			continue

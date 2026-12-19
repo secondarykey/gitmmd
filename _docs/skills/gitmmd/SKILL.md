@@ -38,7 +38,9 @@ Draw the local branches of the current Git repository as a Mermaid gitGraph. By 
 
 ## How to read the graph
 
-- The first line is the base branch. Collapsed runs of commits are shown as `⋯ N件` (N commits) with a cross mark.
+- The first line is the base branch. Collapsed runs of commits are shown as `⋯ +N` (N commits) with a cross mark.
+- With `-fold`, collapsed runs of unpushed commits are shown as `⋯ ↑N` (N commits ahead of origin).
+- A merge commit is labeled `<hash> ⇐ <source>`, where the source is the branch it merged.
 - Highlighted (filled square) commits exist on no origin branch, so they are not pushed.
 - Branches pointing at the same commit share one line; their names are stacked on separate lines in the branch label.
-- A local branch that is only behind the base gets no line; its name is written on the base commit as `手元の <name>` (local <name>).
+- A local branch that is only behind the base gets no line; its name is written on the base commit as `@<name>`.

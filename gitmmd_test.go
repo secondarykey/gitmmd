@@ -73,7 +73,7 @@ func TestBuild(t *testing.T) {
 	m := git("rev-parse", "sub")
 	want := `%%{init: {'gitGraph': {'mainBranchName': 'origin/main'}}}%%
 gitGraph
-  commit id: "` + s(c2) + ` 手元の main"
+  commit id: "` + s(c2) + ` @main"
   commit id: "` + s(c3) + `" tag: "v1"
   branch "feat<br>feat-copy"
   commit id: "` + s(f1) + ` 一つ目"
@@ -81,10 +81,10 @@ gitGraph
   branch "sub"
   commit id: "` + s(sub) + ` sub の作業" type: HIGHLIGHT
   checkout origin/main
-  commit id: "⋯ 2件" type: REVERSE
+  commit id: "⋯ +2" type: REVERSE
   commit id: "` + s(c6) + `" tag: "v2"
   checkout "sub"
-  merge origin/main id: "` + s(m) + ` origin/main を取り込み" type: HIGHLIGHT
+  merge origin/main id: "` + s(m) + ` ⇐ origin/main" type: HIGHLIGHT
 `
 	if got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
@@ -103,8 +103,8 @@ gitGraph
 
 func TestUniqLabel(t *testing.T) {
 	b := &builder{ids: map[string]int{}}
-	got := []string{b.uniq("⋯ 2件"), b.uniq("⋯ 2件"), b.uniq("⋯ 2件")}
-	want := []string{"⋯ 2件", "⋯ 2件 (2)", "⋯ 2件 (3)"}
+	got := []string{b.uniq("⋯ +2"), b.uniq("⋯ +2"), b.uniq("⋯ +2")}
+	want := []string{"⋯ +2", "⋯ +2 (2)", "⋯ +2 (3)"}
 	for i := range got {
 		if got[i] != want[i] {
 			t.Errorf("%d: got %q want %q", i, got[i], want[i])
@@ -145,9 +145,9 @@ func TestOptions(t *testing.T) {
 	}
 	want := `%%{init: {'gitGraph': {'mainBranchName': 'origin/main'}}}%%
 gitGraph TB:
-  commit id: "` + base[:7] + ` 手元の main"
+  commit id: "` + base[:7] + ` @main"
   branch "work"
-  commit id: "⋯ 4件 未push" type: REVERSE
+  commit id: "⋯ ↑4" type: REVERSE
   commit id: "` + tip[:7] + `" type: HIGHLIGHT
 `
 	if got != want {
