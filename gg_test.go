@@ -1,0 +1,113 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+)
+
+// テスト用のリポジトリを作る。origin は refs/remotes/origin/* を直に置いて真似る
+func newRepo(t *testing.T) (*Git, func(args ...string) string) {
+	t.Helper()
+	dir := t.TempDir()
+	tick := 0
+	git := func(args ...string) string {
+		t.Helper()
+		tick++
+		cmd := exec.Command("git", args...)
+		cmd.Dir = dir
+		date := fmt.Sprintf("2026-01-01T00:%02d:00Z", tick)
+		cmd.Env = append(os.Environ(),
+			"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.com", "GIT_AUTHOR_DATE="+date,
+			"GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.com", "GIT_COMMITTER_DATE="+date,
+		)
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	git("init", "-q", "-b", "main")
+	return &Git{Dir: dir}, git
+}
+
+func TestBuild(t *testing.T) {
+	g, git := newRepo(t)
+	commit := func(msg string) string {
+		git("commit", "-q", "--allow-empty", "-m", msg)
+		return git("rev-parse", "HEAD")
+	}
+	c1 := commit("c1")
+	_ = c1
+	c2 := commit("c2")
+	c3 := commit("c3")
+	git("tag", "v1")
+	commit("c4")
+	commit("c5")
+	c6 := commit("c6")
+	git("tag", "v2")
+	git("update-ref", "refs/remotes/origin/main", c6)
+	git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
+
+	// main は c2 で止まっている(遅れているだけ)
+	git("checkout", "-q", "-B", "feat", c3)
+	f1 := commit("feat: 一つ目")
+	git("update-ref", "refs/remotes/origin/feat", f1)
+	commit("fix: 二つ目")
+	git("branch", "feat-copy")
+	git("checkout", "-q", "-b", "sub")
+	commit("sub の作業")
+	git("merge", "-q", "--no-ff", "-m", "Merge origin/main", "origin/main")
+	git("branch", "-f", "main", c2)
+	git("checkout", "-q", "feat")
+
+	got, err := Build(g, Options{Width: 16})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := func(h string) string { return h[:7] }
+	f2 := git("rev-parse", "feat")
+	sub := git("rev-parse", "sub~1")
+	m := git("rev-parse", "sub")
+	want := `%%{init: {'gitGraph': {'mainBranchName': 'origin/main'}}}%%
+gitGraph
+  commit id: "` + s(c2) + ` 手元の main"
+  commit id: "` + s(c3) + `" tag: "v1"
+  branch "feat・feat-copy"
+  commit id: "` + s(f1) + ` 一つ目"
+  commit id: "` + s(f2) + ` 二つ目" type: HIGHLIGHT
+  branch "sub"
+  commit id: "` + s(sub) + ` sub の作業" type: HIGHLIGHT
+  checkout origin/main
+  commit id: "⋯ 2件" type: REVERSE
+  commit id: "` + s(c6) + `" tag: "v2"
+  checkout "sub"
+  merge origin/main id: "` + s(m) + ` origin/main を取り込み" type: HIGHLIGHT
+`
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestUniqLabel(t *testing.T) {
+	b := &builder{ids: map[string]int{}}
+	got := []string{b.uniq("⋯ 2件"), b.uniq("⋯ 2件"), b.uniq("⋯ 2件")}
+	want := []string{"⋯ 2件", "⋯ 2件 (2)", "⋯ 2件 (3)"}
+	for i := range got {
+		if got[i] != want[i] {
+			t.Errorf("%d: got %q want %q", i, got[i], want[i])
+		}
+	}
+}
+
+func TestSubject(t *testing.T) {
+	b := &builder{opt: Options{Width: 5}}
+	if got := b.subject("feat(ui): あいうえ おかきく"); got != "あいうえ…" {
+		t.Errorf("got %q", got)
+	}
+	if got := b.subject("短い"); got != "短い" {
+		t.Errorf("got %q", got)
+	}
+}

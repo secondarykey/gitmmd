@@ -1,0 +1,36 @@
+// gg は Git リポジトリの手元のブランチを、指定したブランチを起点にした Mermaid の gitGraph で出す
+//
+//	gg [-w 16] [-md] [起点のブランチ]
+//
+// 起点を省くと origin/HEAD(例: origin/main)を使う。
+package main
+
+import (
+	"flag"
+	"fmt"
+	"os"
+)
+
+func main() {
+	width := flag.Int("w", 16, "件名を何文字まで出すか(0 で出さない)")
+	md := flag.Bool("md", false, "```mermaid で囲む")
+	flag.Usage = func() {
+		fmt.Fprintln(os.Stderr, "使い方: gg [-w 16] [-md] [起点のブランチ]")
+		flag.PrintDefaults()
+	}
+	flag.Parse()
+	if flag.NArg() > 1 {
+		flag.Usage()
+		os.Exit(2)
+	}
+
+	out, err := Build(&Git{}, Options{Base: flag.Arg(0), Width: *width})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "gg:", err)
+		os.Exit(1)
+	}
+	if *md {
+		out = "```mermaid\n" + out + "```\n"
+	}
+	fmt.Print(out)
+}
