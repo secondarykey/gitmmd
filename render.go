@@ -14,7 +14,11 @@ func (b *builder) render() string {
 
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "%%%%{init: {'gitGraph': {'mainBranchName': '%s'}}}%%%%\n", b.baseName)
-	sb.WriteString("gitGraph\n")
+	if b.opt.TB {
+		sb.WriteString("gitGraph TB:\n")
+	} else {
+		sb.WriteString("gitGraph\n")
+	}
 
 	children := map[*node][]int{}
 	for li := 1; li < len(b.lines); li++ {

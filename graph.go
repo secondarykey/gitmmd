@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"path"
 	"regexp"
 	"sort"
 	"strings"
@@ -9,9 +10,12 @@ import (
 
 // Options は図の作り方
 type Options struct {
-	Base  string // 起点のブランチ。空なら origin/HEAD
-	Width int    // 件名を何文字まで出すか。0 なら件名を出さない
-	Tags  int    // 新しい順に何個のタグを付けるか
+	Base  string   // 起点のブランチ。空なら origin/HEAD
+	Width int      // 件名を何文字まで出すか。0 なら件名を出さない
+	Tags  int      // 新しい順に何個のタグを付けるか
+	Fold  int      // push していないコミットがこの数を超えて続いたらまとめる。0 ならまとめない
+	TB    bool     // 縦向きに描く
+	Skip  []string // 描かないブランチ(path.Match のパターン)
 }
 
 const (
@@ -178,6 +182,9 @@ func (b *builder) readBranches() (map[string][]string, error) {
 			continue
 		}
 		name, tip := f[0], f[1]
+		if b.skip(name) {
+			continue
+		}
 		if b.g.isAncestor(tip, b.baseHash) {
 			behind[tip] = append(behind[tip], name)
 		} else {
@@ -249,6 +256,16 @@ func (b *builder) readBranches() (map[string][]string, error) {
 		b.lines = append(b.lines, ln)
 	}
 	return behind, nil
+}
+
+// skip は描かないブランチかどうか
+func (b *builder) skip(name string) bool {
+	for _, p := range b.opt.Skip {
+		if ok, _ := path.Match(p, name); ok {
+			return true
+		}
+	}
+	return false
 }
 
 // sortNames はいまのブランチを先頭に、あとは名前順に並べる
@@ -537,7 +554,13 @@ func (b *builder) lineNodes(li int) error {
 	}
 
 	prev := ln.fork
-	var pending []*Commit
+	var pending []*Commit // まとめてよいコミット(push 済み)
+	var local []*Commit   // push していないコミット
+	put := func(n *node, last string) {
+		n.tags = append(n.tags, b.tagAt[last]...)
+		b.lineNode[last] = n
+		prev = last
+	}
 	flush := func() error {
 		if len(pending) == 0 {
 			return nil
@@ -547,16 +570,42 @@ func (b *builder) lineNodes(li int) error {
 		if err != nil {
 			return err
 		}
-		n.tags = append(n.tags, b.tagAt[last]...)
-		b.lineNode[last] = n
-		prev, pending = last, nil
+		put(n, last)
+		pending = nil
+		return nil
+	}
+	flushLocal := func() error {
+		if len(local) == 0 {
+			return nil
+		}
+		defer func() { local = nil }()
+		if b.opt.Fold > 0 && len(local) > b.opt.Fold {
+			last := local[len(local)-1].Hash
+			n, err := b.g.count(prev, last)
+			if err != nil {
+				return err
+			}
+			c := local[len(local)-1]
+			put(b.add(li, last, fmt.Sprintf("⋯ %d件 未push", n), typeReverse, c.Time), last)
+			return nil
+		}
+		for _, c := range local {
+			n, err := b.single(li, c.Hash, nil)
+			if err != nil {
+				return err
+			}
+			put(n, c.Hash)
+		}
 		return nil
 	}
 
 	for i, c := range ln.commits {
 		src, merged := b.mergeSrc[c.Hash]
-		if b.unpushed[c.Hash] || merged || i == len(ln.commits)-1 {
+		if merged || i == len(ln.commits)-1 {
 			if err := flush(); err != nil {
+				return err
+			}
+			if err := flushLocal(); err != nil {
 				return err
 			}
 			n, err := b.single(li, c.Hash, nil)
@@ -566,19 +615,33 @@ func (b *builder) lineNodes(li int) error {
 			if merged {
 				n.label = b.uniq(short(c.Hash) + " " + b.lines[src.line].name + " を取り込み")
 			}
-			n.tags = append(n.tags, b.tagAt[c.Hash]...)
-			b.lineNode[c.Hash] = n
-			prev = c.Hash
+			put(n, c.Hash)
 			continue
 		}
-		pending = append(pending, c)
-		if stop[c.Hash] {
-			if err := flush(); err != nil {
-				return err
+		var err error
+		if b.unpushed[c.Hash] {
+			if err = flush(); err == nil {
+				local = append(local, c)
+				if stop[c.Hash] {
+					err = flushLocal()
+				}
+			}
+		} else {
+			if err = flushLocal(); err == nil {
+				pending = append(pending, c)
+				if stop[c.Hash] {
+					err = flush()
+				}
 			}
 		}
+		if err != nil {
+			return err
+		}
 	}
-	return flush()
+	if err := flush(); err != nil {
+		return err
+	}
+	return flushLocal()
 }
 
 var convRe = regexp.MustCompile(`^[a-zA-Z]+(\([^)]*\))?!?:\s*`)

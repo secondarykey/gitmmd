@@ -9,14 +9,19 @@ go install github.com/secondarykey/gitmmd@latest
 手元から入れるときは、このフォルダで `go install .`。
 
 ```
-gitmmd origin/main      # origin/main を起点にする
-gitmmd                  # origin/HEAD(無ければ origin/main・origin/master)を起点にする
-gitmmd -md origin/main  # ```mermaid で囲む
-gitmmd -w 0             # 件名を出さない(既定は 16 文字まで)
-gitmmd -tag 3           # タグを新しい順に 3 個付ける(既定は 2 個。0 で付けない)
+gitmmd origin/main          # origin/main を起点にする
+gitmmd                      # origin/HEAD(無ければ origin/main・origin/master)を起点にする
+gitmmd -fetch               # 先に git fetch --prune --all する
+gitmmd -C D:/Go/Apps/blog   # そのフォルダのリポジトリを描く
+gitmmd -x 'claude/*'        # 描かないブランチ(path.Match のパターン。何度でも書ける)
+gitmmd -fold 3              # push していないコミットが 3 個を超えて続いたらまとめる(既定はまとめない)
+gitmmd -tag 3               # タグを新しい順に 3 個付ける(既定は 2 個。0 で付けない)
+gitmmd -w 0                 # 件名を出さない(既定は 16 文字まで)
+gitmmd -tb                  # 縦向きに描く
+gitmmd -md                  # ```mermaid で囲む
 ```
 
-先に `git fetch --prune` しておくと、origin の状態が今のものになる。
+`-fetch` を付けるか、先に `git fetch --prune` しておくと、origin の状態が今のものになる。
 
 ## 描き方
 
@@ -29,4 +34,5 @@ gitmmd -tag 3           # タグを新しい順に 3 個付ける(既定は 2 �
 
 起点の線に残すのは、手元のブランチの分かれ目・取り込み元・タグ・遅れているブランチの位置・先頭だけで、間はまとめる。
 分かれた線では、push していないコミット・取り込み・先頭を 1 つずつ描き、push 済みのものはまとめる。
+`-fold N` を付けると、push していないコミットも N 個を超えて続くところは「⋯ N件 未push」(`type: REVERSE`)にまとめる。
 分かれた線を先に描き切ってから、元の線へ戻る。

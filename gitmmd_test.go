@@ -121,3 +121,45 @@ func TestSubject(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+func TestOptions(t *testing.T) {
+	g, git := newRepo(t)
+	commit := func(msg string) string {
+		git("commit", "-q", "--allow-empty", "-m", msg)
+		return git("rev-parse", "HEAD")
+	}
+	base := commit("base")
+	git("update-ref", "refs/remotes/origin/main", base)
+	git("checkout", "-q", "-b", "work")
+	for i := 1; i <= 4; i++ {
+		commit(fmt.Sprintf("w%d", i))
+	}
+	tip := commit("w5")
+	git("checkout", "-q", "-b", "claude/tmp", base)
+	commit("tmp")
+	git("checkout", "-q", "work")
+
+	got, err := Build(g, Options{Base: "origin/main", Fold: 2, TB: true, Skip: []string{"claude/*"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `%%{init: {'gitGraph': {'mainBranchName': 'origin/main'}}}%%
+gitGraph TB:
+  commit id: "` + base[:7] + ` 手元の main"
+  branch "work"
+  commit id: "⋯ 4件 未push" type: REVERSE
+  commit id: "` + tip[:7] + `" type: HIGHLIGHT
+`
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+
+	// まとめる数に届かなければ 1 つずつ描く
+	got, err = Build(g, Options{Base: "origin/main", Fold: 4, Skip: []string{"claude/*"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(got, "type: HIGHLIGHT"); n != 5 {
+		t.Errorf("HIGHLIGHT が %d 個:\n%s", n, got)
+	}
+}
