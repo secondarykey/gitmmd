@@ -27,7 +27,7 @@ gitmmd --version            # バージョンを出す
 
 ## Agent skill
 
-`_docs/skills/gitmmd/SKILL.md` is a skill for coding agents: it runs gitmmd in the current repository (always with `-fetch`), shows the gitGraph and explains which branches are unpushed, unmerged or safe to delete.
+`_docs/skills/gitmmd/SKILL.md` is a skill for coding agents: it runs gitmmd in the current repository (always with `-fetch`), and shows the gitGraph. With no request beyond the arguments it shows only the graph; when you ask something (for example which branches are unpushed, unmerged or safe to delete), it answers below the graph.
 
 To use it with Claude Code, copy the folder into your skills folder:
 

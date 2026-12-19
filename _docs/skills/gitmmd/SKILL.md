@@ -5,7 +5,7 @@ description: Show the branch state of the current Git repository as a Mermaid gi
 
 # gitmmd
 
-Draw the local branches of the current Git repository as a Mermaid gitGraph and explain it briefly.
+Draw the local branches of the current Git repository as a Mermaid gitGraph. By default show only the graph; explain it only when the user asks for more.
 
 ## Steps
 
@@ -24,11 +24,12 @@ Draw the local branches of the current Git repository as a Mermaid gitGraph and 
    - `-theme <name>` — mermaid theme: default, dark, forest, neutral or base
    - `-w N` — characters of each commit subject to show (default 16, 0 for none)
 3. Show the output as is, in a ```mermaid code block.
-4. Below the graph, explain briefly:
+4. If the user gave nothing but gitmmd arguments (or nothing at all, such as a bare `/gitmmd`), stop here: reply with the graph only, with no explanation before or after it.
+5. Only when the user's request asks for more than the graph (a question, or words such as "explain", "which branches can I delete", "what is unpushed"), answer it briefly below the graph. Useful points:
    - branches with unpushed commits, and how many commits each is ahead of origin
    - branches that are not merged into the base yet
    - branches that look safe to delete
-5. This is read-only. Change nothing other than the fetch.
+6. This is read-only. Change nothing other than the fetch.
 
 ## Errors
 
