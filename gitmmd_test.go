@@ -1,4 +1,4 @@
-package main
+package gitmmd
 
 import (
 	"fmt"
@@ -9,7 +9,7 @@ import (
 )
 
 // テスト用のリポジトリを作る。origin は refs/remotes/origin/* を直に置いて真似る
-func newRepo(t *testing.T) (*Git, func(args ...string) string) {
+func newRepo(t *testing.T) (*repo, func(args ...string) string) {
 	t.Helper()
 	dir := t.TempDir()
 	tick := 0
@@ -30,7 +30,7 @@ func newRepo(t *testing.T) (*Git, func(args ...string) string) {
 		return strings.TrimSpace(string(out))
 	}
 	git("init", "-q", "-b", "main")
-	return &Git{Dir: dir}, git
+	return &repo{Dir: dir}, git
 }
 
 func TestBuild(t *testing.T) {
@@ -63,7 +63,7 @@ func TestBuild(t *testing.T) {
 	git("branch", "-f", "main", c2)
 	git("checkout", "-q", "feat")
 
-	got, err := Build(g, Options{Width: 16, Tags: 2})
+	got, err := build(g, Options{Width: 16, Tags: 2})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ gitGraph
 	}
 
 	// -tag 1 なら最新の v2 だけ。v1 のあったところは分かれ目なので点は残る
-	got, err = Build(g, Options{Width: 16, Tags: 1})
+	got, err = build(g, Options{Width: 16, Tags: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +139,7 @@ func TestOptions(t *testing.T) {
 	commit("tmp")
 	git("checkout", "-q", "work")
 
-	got, err := Build(g, Options{Base: "origin/main", Fold: 2, TB: true, Skip: []string{"claude/*"}})
+	got, err := build(g, Options{Base: "origin/main", Fold: 2, TB: true, Skip: []string{"claude/*"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -154,7 +154,7 @@ gitGraph TB:
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 
-	got, err = Build(g, Options{Base: "origin/main", Theme: "dark", Skip: []string{"claude/*"}})
+	got, err = build(g, Options{Base: "origin/main", Theme: "dark", Skip: []string{"claude/*"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -163,11 +163,35 @@ gitGraph TB:
 	}
 
 	// まとめる数に届かなければ 1 つずつ描く
-	got, err = Build(g, Options{Base: "origin/main", Fold: 4, Skip: []string{"claude/*"}})
+	got, err = build(g, Options{Base: "origin/main", Fold: 4, Skip: []string{"claude/*"}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if n := strings.Count(got, "type: HIGHLIGHT"); n != 5 {
 		t.Errorf("HIGHLIGHT が %d 個:\n%s", n, got)
+	}
+}
+
+func TestWrite(t *testing.T) {
+	g, git := newRepo(t)
+	git("commit", "-q", "--allow-empty", "-m", "base")
+	git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+	opt := DefaultOptions()
+	opt.Dir = g.Dir
+	opt.Base = "origin/main"
+	opt.Markdown = true
+	var sb strings.Builder
+	if err := Write(&sb, opt); err != nil {
+		t.Fatal(err)
+	}
+	got := sb.String()
+	if !strings.HasPrefix(got, "```mermaid\n%%{init:") || !strings.HasSuffix(got, "\n```\n") {
+		t.Errorf("囲みが無い:\n%s", got)
+	}
+
+	opt.Theme = "nope"
+	if err := Write(&sb, opt); err == nil {
+		t.Error("知らないテーマでもエラーにならない")
 	}
 }

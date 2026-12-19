@@ -3,10 +3,10 @@
 Git リポジトリの手元のブランチを、指定したブランチを起点にした Mermaid の gitGraph で出す。
 
 ```
-go install github.com/secondarykey/gitmmd@latest
+go install github.com/secondarykey/gitmmd/_cmd/gitmmd@latest
 ```
 
-手元から入れるときは、このフォルダで `go install .`。
+手元から入れるときは、このフォルダで `go install ./_cmd/gitmmd`。
 
 ```
 gitmmd origin/main          # origin/main を起点にする
@@ -23,6 +23,19 @@ gitmmd -md                  # ```mermaid で囲む
 ```
 
 `-fetch` を付けるか、先に `git fetch --prune` しておくと、origin の状態が今のものになる。
+
+## Go から使う
+
+```go
+import "github.com/secondarykey/gitmmd"
+
+opt := gitmmd.DefaultOptions() // コマンドの既定と同じ(件名 16 文字・タグ 2 個)
+opt.Dir = "D:/Go/Projects/binder"
+opt.Base = "origin/main"
+err := gitmmd.Write(os.Stdout, opt) // io.Writer ならどこへでも書ける
+```
+
+`Options` の項目はコマンドの引数と 1 対 1 で対応する(`Dir` が `-C`、`Skip` が `-x`、`Markdown` が `-md`)。
 
 ## 描き方
 

@@ -1,4 +1,4 @@
-package main
+package gitmmd
 
 import (
 	"bytes"
@@ -8,12 +8,12 @@ import (
 	"strings"
 )
 
-// Git は作業ディレクトリのリポジトリに git コマンドを投げる
-type Git struct {
+// repo は Dir のリポジトリに git コマンドを投げる
+type repo struct {
 	Dir string
 }
 
-func (g *Git) run(args ...string) (string, error) {
+func (g *repo) run(args ...string) (string, error) {
 	cmd := exec.Command("git", args...)
 	cmd.Dir = g.Dir
 	var out, errb bytes.Buffer
@@ -25,7 +25,7 @@ func (g *Git) run(args ...string) (string, error) {
 	return strings.TrimRight(out.String(), "\r\n"), nil
 }
 
-func (g *Git) lines(args ...string) ([]string, error) {
+func (g *repo) lines(args ...string) ([]string, error) {
 	s, err := g.run(args...)
 	if err != nil || s == "" {
 		return nil, err
@@ -34,13 +34,13 @@ func (g *Git) lines(args ...string) ([]string, error) {
 }
 
 // isAncestor は a が b の祖先(または同じ)かどうか
-func (g *Git) isAncestor(a, b string) bool {
+func (g *repo) isAncestor(a, b string) bool {
 	cmd := exec.Command("git", "merge-base", "--is-ancestor", a, b)
 	cmd.Dir = g.Dir
 	return cmd.Run() == nil
 }
 
-func (g *Git) count(from, to string) (int, error) {
+func (g *repo) count(from, to string) (int, error) {
 	s, err := g.run("rev-list", "--count", from+".."+to)
 	if err != nil {
 		return 0, err
@@ -48,12 +48,12 @@ func (g *Git) count(from, to string) (int, error) {
 	return strconv.Atoi(s)
 }
 
-func (g *Git) revParse(ref string) (string, error) {
+func (g *repo) revParse(ref string) (string, error) {
 	return g.run("rev-parse", "--verify", "--quiet", ref+"^{commit}")
 }
 
-// Commit は 1 コミットの情報
-type Commit struct {
+// gitCommit は 1 コミットの情報
+type gitCommit struct {
 	Hash    string
 	Parents []string
 	Time    int64
@@ -61,19 +61,19 @@ type Commit struct {
 }
 
 // firstParentLog は tip から first-parent をたどり、base に含まれないコミットを新しい順に返す
-func (g *Git) firstParentLog(tip, base string) ([]*Commit, error) {
+func (g *repo) firstParentLog(tip, base string) ([]*gitCommit, error) {
 	ls, err := g.lines("log", "--first-parent", "--format=%H%x00%P%x00%ct%x00%s", tip, "--not", base)
 	if err != nil {
 		return nil, err
 	}
-	var cs []*Commit
+	var cs []*gitCommit
 	for _, l := range ls {
 		cs = append(cs, parseCommit(l))
 	}
 	return cs, nil
 }
 
-func (g *Git) commit(hash string) (*Commit, error) {
+func (g *repo) commit(hash string) (*gitCommit, error) {
 	s, err := g.run("log", "-1", "--format=%H%x00%P%x00%ct%x00%s", hash)
 	if err != nil {
 		return nil, err
@@ -81,11 +81,11 @@ func (g *Git) commit(hash string) (*Commit, error) {
 	return parseCommit(s), nil
 }
 
-func parseCommit(l string) *Commit {
+func parseCommit(l string) *gitCommit {
 	f := strings.SplitN(l, "\x00", 4)
 	for len(f) < 4 {
 		f = append(f, "")
 	}
 	t, _ := strconv.ParseInt(f[2], 10, 64)
-	return &Commit{Hash: f[0], Parents: strings.Fields(f[1]), Time: t, Subject: f[3]}
+	return &gitCommit{Hash: f[0], Parents: strings.Fields(f[1]), Time: t, Subject: f[3]}
 }

@@ -1,4 +1,4 @@
-package main
+package gitmmd
 
 import (
 	"fmt"
@@ -7,17 +7,6 @@ import (
 	"sort"
 	"strings"
 )
-
-// Options は図の作り方
-type Options struct {
-	Base  string   // 起点のブランチ。空なら origin/HEAD
-	Width int      // 件名を何文字まで出すか。0 なら件名を出さない
-	Tags  int      // 新しい順に何個のタグを付けるか
-	Fold  int      // push していないコミットがこの数を超えて続いたらまとめる。0 ならまとめない
-	TB    bool     // 縦向きに描く
-	Skip  []string // 描かないブランチ(path.Match のパターン)
-	Theme string   // mermaid のテーマ。空なら指定しない
-}
 
 const (
 	typeNormal    = ""
@@ -29,9 +18,9 @@ const (
 type line struct {
 	name     string
 	tip      string
-	commits  []*Commit // 古い順。起点に無く、ほかの線にも属さないもの
-	fork     string    // 分かれたところのコミット
-	parent   int       // 分かれた元の線
+	commits  []*gitCommit // 古い順。起点に無く、ほかの線にも属さないもの
+	fork     string       // 分かれたところのコミット
+	parent   int          // 分かれた元の線
 	depth    int
 	nodes    []*node
 	forkNode *node
@@ -64,7 +53,7 @@ type mergeSource struct {
 }
 
 type builder struct {
-	g   *Git
+	g   *repo
 	opt Options
 
 	baseName string
@@ -86,8 +75,8 @@ type builder struct {
 	lineNode  map[string]*node // 線の上のコミット → それで終わる点
 }
 
-// Build はカレントのリポジトリの手元のブランチを gitGraph にする
-func Build(g *Git, opt Options) (string, error) {
+// build はリポジトリの手元のブランチを gitGraph にする
+func build(g *repo, opt Options) (string, error) {
 	b := &builder{
 		g:        g,
 		opt:      opt,
@@ -223,7 +212,7 @@ func (b *builder) readBranches() (map[string][]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		var own []*Commit
+		var own []*gitCommit
 		fork, parent := "", 0
 		for _, c := range cs {
 			if o, ok := b.owner[c.Hash]; ok {
@@ -555,8 +544,8 @@ func (b *builder) lineNodes(li int) error {
 	}
 
 	prev := ln.fork
-	var pending []*Commit // まとめてよいコミット(push 済み)
-	var local []*Commit   // push していないコミット
+	var pending []*gitCommit // まとめてよいコミット(push 済み)
+	var local []*gitCommit   // push していないコミット
 	put := func(n *node, last string) {
 		n.tags = append(n.tags, b.tagAt[last]...)
 		b.lineNode[last] = n
