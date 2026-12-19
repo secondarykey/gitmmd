@@ -16,7 +16,8 @@ const (
 
 // line は gitGraph の 1 本の線。0 番が起点のブランチ
 type line struct {
-	name     string
+	name     string // gitGraph のブランチ名(同じコミットのブランチは Sep でつなぐ)
+	label    string // ラベルに書く名前(「・」でつなぐ)
 	tip      string
 	commits  []*gitCommit // 古い順。起点に無く、ほかの線にも属さないもの
 	fork     string       // 分かれたところのコミット
@@ -154,7 +155,7 @@ func (b *builder) resolveBase() error {
 		}
 	}
 	b.current, _ = b.g.run("symbolic-ref", "--short", "-q", "HEAD")
-	b.lines = []*line{{name: name, tip: h, parent: -1}}
+	b.lines = []*line{{name: name, label: name, tip: h, parent: -1}}
 	return nil
 }
 
@@ -233,7 +234,8 @@ func (b *builder) readBranches() (map[string][]string, error) {
 			fork = last.Parents[0]
 		}
 		ln := &line{
-			name:   strings.Join(gr.names, "・"),
+			name:   strings.Join(gr.names, b.sep()),
+			label:  strings.Join(gr.names, "・"),
 			tip:    gr.tip,
 			fork:   fork,
 			parent: parent,
@@ -246,6 +248,14 @@ func (b *builder) readBranches() (map[string][]string, error) {
 		b.lines = append(b.lines, ln)
 	}
 	return behind, nil
+}
+
+// sep は同じコミットを指すブランチ名のつなぎ
+func (b *builder) sep() string {
+	if b.opt.Sep == "" {
+		return "<br>"
+	}
+	return b.opt.Sep
 }
 
 // skip は描かないブランチかどうか
@@ -603,7 +613,7 @@ func (b *builder) lineNodes(li int) error {
 				return err
 			}
 			if merged {
-				n.label = b.uniq(short(c.Hash) + " " + b.lines[src.line].name + " を取り込み")
+				n.label = b.uniq(short(c.Hash) + " " + b.lines[src.line].label + " を取り込み")
 			}
 			put(n, c.Hash)
 			continue

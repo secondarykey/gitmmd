@@ -36,6 +36,7 @@ func main() {
 	tb := flag.Bool("tb", false, "縦向きに描く")
 	dir := flag.String("C", "", "このフォルダのリポジトリを描く")
 	theme := flag.String("theme", "", "mermaid のテーマ("+strings.Join(gitmmd.Themes, "・")+")")
+	sep := flag.String("sep", "<br>", "同じコミットを指すブランチ名のつなぎ(既定は改行。例: -sep '・')")
 	md := flag.Bool("md", false, "```mermaid で囲む")
 	showVersion := flag.Bool("version", false, "バージョンを出す")
 	flag.Usage = func() {
@@ -60,6 +61,7 @@ func main() {
 		Fold:     *fold,
 		TB:       *tb,
 		Skip:     skip,
+		Sep:      *sep,
 		Theme:    *theme,
 		Fetch:    *fetch,
 		Markdown: *md,

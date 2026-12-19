@@ -23,6 +23,7 @@ Draw the local branches of the current Git repository as a Mermaid gitGraph. By 
    - `-C <dir>` — draw the repository in another folder
    - `-theme <name>` — mermaid theme: default, dark, forest, neutral or base
    - `-w N` — characters of each commit subject to show (default 16, 0 for none)
+   - `-sep <text>` — how to join names of branches on the same commit (default `<br>`, a line break; for example `-sep '・'`)
 3. Show the output as is, in a ```mermaid code block.
 4. If the user gave nothing but gitmmd arguments (or nothing at all, such as a bare `/gitmmd`), stop here: reply with the graph only, with no explanation before or after it.
 5. Only when the user's request asks for more than the graph (a question, or words such as "explain", "which branches can I delete", "what is unpushed"), answer it briefly below the graph. Useful points:
@@ -39,5 +40,5 @@ Draw the local branches of the current Git repository as a Mermaid gitGraph. By 
 
 - The first line is the base branch. Collapsed runs of commits are shown as `⋯ N件` (N commits) with a cross mark.
 - Highlighted (filled square) commits exist on no origin branch, so they are not pushed.
-- Branches pointing at the same commit are joined with `・` into one line.
+- Branches pointing at the same commit share one line; their names are stacked on separate lines in the branch label.
 - A local branch that is only behind the base gets no line; its name is written on the base commit as `手元の <name>` (local <name>).

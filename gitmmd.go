@@ -21,6 +21,7 @@ type Options struct {
 	Fold     int      // push していないコミットがこの数を超えて続いたらまとめる。0 ならまとめない
 	TB       bool     // 縦向きに描く
 	Skip     []string // 描かないブランチ(path.Match のパターン)
+	Sep      string   // 同じコミットを指すブランチ名のつなぎ。空なら改行(<br>)
 	Theme    string   // mermaid のテーマ(Themes のどれか)。空なら指定しない
 	Fetch    bool     // 描く前に git fetch --prune --all する
 	Markdown bool     // ```mermaid で囲む

@@ -75,7 +75,7 @@ func TestBuild(t *testing.T) {
 gitGraph
   commit id: "` + s(c2) + ` 手元の main"
   commit id: "` + s(c3) + `" tag: "v1"
-  branch "feat・feat-copy"
+  branch "feat<br>feat-copy"
   commit id: "` + s(f1) + ` 一つ目"
   commit id: "` + s(f2) + ` 二つ目" type: HIGHLIGHT
   branch "sub"

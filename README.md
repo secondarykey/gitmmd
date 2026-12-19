@@ -19,6 +19,7 @@ gitmmd -tag 3               # タグを新しい順に 3 個付ける(既定は 
 gitmmd -w 0                 # 件名を出さない(既定は 16 文字まで)
 gitmmd -tb                  # 縦向きに描く
 gitmmd -theme dark          # mermaid のテーマ(default・dark・forest・neutral・base)
+gitmmd -sep '・'            # 同じコミットを指すブランチ名を「・」でつなぐ(既定は改行の <br>)
 gitmmd -md                  # ```mermaid で囲む
 gitmmd --version            # バージョンを出す
 ```
@@ -58,7 +59,7 @@ err := gitmmd.Write(os.Stdout, opt) // io.Writer ならどこへでも書ける
 
 1. 起点のブランチを `mainBranchName` にした 1 本の線から始める
 2. 新しい順に `-tag` 個のタグ(既定は最新と 1 つ前。`git tag --sort=-creatordate` の上から)を付ける。間のコミットは足さず、まとめた点をタグのところで分ける
-3. 手元のブランチは分かれた線で描く。同じコミットを指すブランチは「・」でつないで 1 本にする。起点より遅れているだけのブランチは線にせず、そのコミットのラベルに「手元の 名前」と書く
+3. 手元のブランチは分かれた線で描く。同じコミットを指すブランチは 1 本にまとめ、名前は改行(`<br>`)で並べる(`-sep '・'` で 1 行にもできる)。起点より遅れているだけのブランチは線にせず、そのコミットのラベルに「手元の 名前」と書く
 4. origin のどこにも無いコミット(`git rev-list <branch> --not --remotes=origin`)は `type: HIGHLIGHT`
 5. マージ済みで消えたブランチは描かない
 6. 複数のコミットをまとめた点は `type: REVERSE` で、ラベルは「⋯ N件」(N は `git rev-list --count`)。同じ件数が重なったら「(2)」を足す
