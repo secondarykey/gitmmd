@@ -1,6 +1,29 @@
 # gitmmd
 
-Git リポジトリの手元のブランチを、指定したブランチを起点にした Mermaid の gitGraph で出す。
+手元のブランチがどこから分かれて、どこまで進んでいるかを、1 枚の図で見られます。Git のリポジトリから Mermaid の gitGraph を作るコマンドで、GitHub や Markdown のエディタに貼れば、そのまま図になります。
+
+```mermaid
+%%{init: {'gitGraph': {'mainBranchName': 'origin/main'}}}%%
+gitGraph
+  commit id: "a1b2c3d 最初の版" tag: "v1.0.0"
+  commit id: "⋯ +12" type: REVERSE
+  commit id: "b2c3d4e 一覧を直す"
+  branch "feature/login"
+  commit id: "c3d4e5f ログイン画面"
+  commit id: "d4e5f6a 入力の確認" type: HIGHLIGHT
+  checkout origin/main
+  commit id: "e5f6a7b 説明を足す"
+```
+
+## こんなことができます
+
+- **ブランチの全体を眺める** — 分かれ目・取り込み・先頭だけを残し、途中のコミットは「⋯ +12」のようにまとめます
+- **push していないものを見つける** — まだ origin に無いコミットは、目立つ点で描きます
+- **見たいものだけにする** — 描かないブランチを選んだり、縦向きやテーマを変えたりできます
+- **エージェントに見せてもらう** — Claude Code などのスキルとして入れると、`/gitmmd` で図が出ます
+- **Go から使う** — ライブラリとしても呼べます
+
+## 使いはじめる
 
 ```
 go install github.com/secondarykey/gitmmd/_cmd/gitmmd@latest
@@ -55,17 +78,6 @@ err := gitmmd.Write(os.Stdout, opt) // io.Writer ならどこへでも書ける
 
 `Options` の項目はコマンドの引数と 1 対 1 で対応する(`Dir` が `-C`、`Skip` が `-x`、`Markdown` が `-md`)。
 
-## 描き方
+## くわしい説明
 
-1. 起点のブランチを `mainBranchName` にした 1 本の線から始める
-2. 新しい順に `-tag` 個のタグ(既定は最新と 1 つ前。`git tag --sort=-creatordate` の上から)を付ける。間のコミットは足さず、まとめた点をタグのところで分ける
-3. 手元のブランチは分かれた線で描く。同じコミットを指すブランチは 1 本にまとめ、名前は改行(`<br>`)で並べる(`-sep '・'` で 1 行にもできる)。起点より遅れているだけのブランチは線にせず、そのコミットのラベルに `@名前` と書く(複数なら `@main @dev`)
-4. origin のどこにも無いコミット(`git rev-list <branch> --not --remotes=origin`)は `type: HIGHLIGHT`
-5. マージ済みで消えたブランチは描かない
-6. 複数のコミットをまとめた点は `type: REVERSE` で、ラベルは `⋯ +N`(N は `git rev-list --count`)。同じ件数が重なったら「(2)」を足す
-7. 取り込み(マージ)のコミットは `<hash> ⇐ 取り込み元` と書く
-
-起点の線に残すのは、手元のブランチの分かれ目・取り込み元・タグ・遅れているブランチの位置・先頭だけで、間はまとめる。
-分かれた線では、push していないコミット・取り込み・先頭を 1 つずつ描き、push 済みのものはまとめる。
-`-fold N` を付けると、push していないコミットも N 個を超えて続くところは `⋯ ↑N`(origin より N 件先。`type: REVERSE`)にまとめる。
-分かれた線を先に描き切ってから、元の線へ戻る。
+- [描き方](_docs/drawing.md) — 何を残して何をまとめるか、点の印と名前の意味

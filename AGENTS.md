@@ -4,7 +4,7 @@
 
 `gitmmd [起点のブランチ]` を Git リポジトリの中で打つと、手元のブランチを Mermaid の gitGraph にして標準出力へ出す Go の CLI。
 描く処理はパッケージ `gitmmd`(ルート)で、ほかの Go プログラムからも `gitmmd.Write(w, opt)` で呼べる。コマンドの `main` は `_cmd/gitmmd/`。
-描き方の決まりは README.md の「描き方」。決まりを変えるときは README.md も合わせて直す。
+描き方の決まりは `_docs/drawing.md`。決まりを変えるときは、そこと README.md の図も合わせて直す。
 
 ## コマンド
 

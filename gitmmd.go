@@ -4,7 +4,7 @@
 //	opt.Base = "origin/main"
 //	err := gitmmd.Write(os.Stdout, opt)
 //
-// 描き方の決まりは README.md の「描き方」にある。
+// 描き方の決まりは _docs/drawing.md にある。
 package gitmmd
 
 import (
