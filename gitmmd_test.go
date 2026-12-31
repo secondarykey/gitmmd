@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -193,5 +194,48 @@ func TestWrite(t *testing.T) {
 	opt.Theme = "nope"
 	if err := Write(&sb, opt); err == nil {
 		t.Error("知らないテーマでもエラーにならない")
+	}
+}
+
+func TestTitle(t *testing.T) {
+	g, git := newRepo(t)
+	git("commit", "-q", "--allow-empty", "-m", "base")
+	got, err := build(g, Options{Base: "main", Title: "C:\\x の \"状況\"\n2 行目"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `---
+title: "C:\\x の \"状況\" 2 行目"
+---
+%%{init: `
+	if !strings.HasPrefix(got, want) {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestRepoName(t *testing.T) {
+	g, git := newRepo(t)
+	git("commit", "-q", "--allow-empty", "-m", "base")
+	want := filepath.Base(g.Dir)
+	sub := filepath.Join(g.Dir, "a", "b")
+	if err := os.MkdirAll(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	other := t.TempDir()
+	tree := filepath.Join(other, "tree")
+	git("worktree", "add", "-q", "--detach", tree)
+	bare := filepath.Join(other, "blog.git")
+	git("clone", "-q", "--bare", g.Dir, bare)
+	for _, c := range []struct{ dir, want string }{{g.Dir, want}, {sub, want}, {tree, want}, {bare, "blog"}} {
+		got, err := RepoName(c.dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != c.want {
+			t.Errorf("%s: got %q want %q", c.dir, got, c.want)
+		}
+	}
+	if _, err := RepoName(other); err == nil {
+		t.Error("リポジトリでないのにエラーにならない")
 	}
 }

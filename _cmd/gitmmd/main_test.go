@@ -2,7 +2,9 @@ package main
 
 import (
 	"encoding/xml"
+	"flag"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -31,6 +33,33 @@ func newRepo(t *testing.T) gitmmd.Options {
 	opt.Dir = dir
 	opt.Base = "origin/main"
 	return opt
+}
+
+func TestTitleFlag(t *testing.T) {
+	dir := newRepo(t).Dir
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{nil, ""},
+		{[]string{"-title"}, filepath.Base(dir)},
+		{[]string{"-title=週の報告"}, "週の報告"},
+		{[]string{"-title="}, ""},
+	} {
+		var f titleFlag
+		fs := flag.NewFlagSet("", flag.ContinueOnError)
+		fs.Var(&f, "title", "")
+		if err := fs.Parse(c.args); err != nil {
+			t.Fatal(err)
+		}
+		got, err := f.title(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != c.want {
+			t.Errorf("%v: got %q want %q", c.args, got, c.want)
+		}
+	}
 }
 
 func TestWriteText(t *testing.T) {

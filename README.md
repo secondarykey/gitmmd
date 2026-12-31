@@ -69,6 +69,8 @@ gitmmd -theme dark          # mermaid のテーマ(default・dark・forest・neu
 gitmmd -sep '・'            # 同じコミットを指すブランチ名を「・」でつなぐ(既定は改行の <br>)
 gitmmd -ascii               # コンソールで読めるテキストの図にする
 gitmmd -svg -o branches.svg # SVG にしてファイルに書く
+gitmmd -title               # リポジトリのフォルダ名を図のタイトルにする
+gitmmd -title=週の報告      # タイトルを自分で付ける(= でつなぐ)
 gitmmd -md                  # ```mermaid で囲む
 gitmmd -licenses            # 使っているソフトウェアの著作権表示を出す
 gitmmd --version            # バージョンを出す
@@ -107,7 +109,7 @@ opt.Base = "origin/main"
 err := gitmmd.Write(os.Stdout, opt) // io.Writer ならどこへでも書ける
 ```
 
-`Options` の項目はコマンドの引数と 1 対 1 で対応する(`Dir` が `-C`、`Skip` が `-x`、`Markdown` が `-md`)。
+`Options` の項目はコマンドの引数と 1 対 1 で対応する(`Dir` が `-C`、`Skip` が `-x`、`Markdown` が `-md`)。`Title` は文字で渡し、フォルダ名にするなら `gitmmd.RepoName(dir)` で取る。
 
 テキストの図にするときは、できた gitGraph を `ascii.Render` に、SVG にするときは `ascii.RenderSVG` に渡す。JS エンジンが入るので別のパッケージに分けてあり、使わなければ exe は大きくならない。
 

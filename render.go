@@ -13,6 +13,9 @@ func (b *builder) render() string {
 	order := b.order()
 
 	var sb strings.Builder
+	if t := strings.Join(strings.Fields(b.opt.Title), " "); t != "" {
+		fmt.Fprintf(&sb, "---\ntitle: \"%s\"\n---\n", strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(t))
+	}
 	theme := ""
 	if b.opt.Theme != "" {
 		theme = fmt.Sprintf("'theme': '%s', ", b.opt.Theme)

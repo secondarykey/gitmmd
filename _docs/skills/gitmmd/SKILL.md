@@ -22,6 +22,7 @@ Draw the local branches of the current Git repository as a Mermaid gitGraph. By 
    - `-tb` — draw top to bottom
    - `-C <dir>` — draw the repository in another folder
    - `-theme <name>` — mermaid theme: default, dark, forest, neutral or base
+   - `-title` — put the repository folder name on the graph as its title, or `-title=<text>` for your own text (join it with `=`)
    - `-w N` — characters of each commit subject to show (default 16, 0 for none)
    - `-sep <text>` — how to join names of branches on the same commit (default `<br>`, a line break; for example `-sep '・'`)
 3. Show the output as is, in a ```mermaid code block.

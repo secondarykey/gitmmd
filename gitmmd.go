@@ -10,6 +10,8 @@ package gitmmd
 import (
 	"fmt"
 	"io"
+	"path/filepath"
+	"strings"
 )
 
 // Options は図の作り方。DefaultOptions から始めて、要るところだけ変える
@@ -23,6 +25,7 @@ type Options struct {
 	Skip     []string // 描かないブランチ(path.Match のパターン)
 	Sep      string   // 同じコミットを指すブランチ名のつなぎ。空なら改行(<br>)
 	Theme    string   // mermaid のテーマ(Themes のどれか)。空なら指定しない
+	Title    string   // 図のタイトル。空なら付けない。リポジトリの名前は RepoName で取れる
 	Fetch    bool     // 描く前に git fetch --prune --all する
 	Markdown bool     // ```mermaid で囲む
 }
@@ -34,6 +37,25 @@ func DefaultOptions() Options {
 
 // Themes は Options.Theme に渡せる mermaid のテーマ
 var Themes = []string{"default", "dark", "forest", "neutral", "base"}
+
+// RepoName は dir のリポジトリのフォルダ名を返す。worktree の中でも、元のリポジトリの名前になる
+func RepoName(dir string) (string, error) {
+	g := &repo{Dir: dir}
+	p, err := g.run("rev-parse", "--git-common-dir")
+	if err != nil {
+		return "", err
+	}
+	if !filepath.IsAbs(p) {
+		p = filepath.Join(dir, p)
+	}
+	if p, err = filepath.Abs(p); err != nil {
+		return "", err
+	}
+	if filepath.Base(p) == ".git" {
+		p = filepath.Dir(p)
+	}
+	return strings.TrimSuffix(filepath.Base(p), ".git"), nil // bare なら「名前.git」
+}
 
 // Write は opt.Dir のリポジトリの手元のブランチを gitGraph にして w へ書く
 func Write(w io.Writer, opt Options) error {

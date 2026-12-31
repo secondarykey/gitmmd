@@ -28,6 +28,30 @@ type patterns []string
 func (p *patterns) String() string     { return strings.Join(*p, ",") }
 func (p *patterns) Set(s string) error { *p = append(*p, s); return nil }
 
+// titleFlag は -title。値を省くとリポジトリのフォルダ名、-title=文字 ならその文字にする
+type titleFlag struct {
+	on   bool
+	text string
+}
+
+func (f *titleFlag) String() string   { return f.text }
+func (f *titleFlag) IsBoolFlag() bool { return true }
+func (f *titleFlag) Set(s string) error {
+	// 値を省くと flag が "true" を渡してくる
+	f.on, f.text = s != "", s
+	if s == "true" {
+		f.text = ""
+	}
+	return nil
+}
+
+func (f *titleFlag) title(dir string) (string, error) {
+	if !f.on || f.text != "" {
+		return f.text, nil
+	}
+	return gitmmd.RepoName(dir)
+}
+
 func main() {
 	def := gitmmd.DefaultOptions()
 	var skip patterns
@@ -40,6 +64,8 @@ func main() {
 	dir := flag.String("C", "", "このフォルダのリポジトリを描く")
 	theme := flag.String("theme", "", "mermaid のテーマ("+strings.Join(gitmmd.Themes, "・")+")")
 	sep := flag.String("sep", "<br>", "同じコミットを指すブランチ名のつなぎ(既定は改行。例: -sep '・')")
+	var title titleFlag
+	flag.Var(&title, "title", "図にタイトルを付ける。-title だけならリポジトリのフォルダ名、-title=文字 ならその文字")
 	md := flag.Bool("md", false, "```mermaid で囲む")
 	text := flag.Bool("ascii", false, "コンソールで読めるテキストの図にする")
 	svg := flag.Bool("svg", false, "SVG にする(例: gitmmd -svg -o branches.svg)")
@@ -75,8 +101,13 @@ func main() {
 	case *svg:
 		write = writeSVG
 	}
+	titleText, err := title.title(*dir)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "gitmmd:", err)
+		os.Exit(1)
+	}
 	var out bytes.Buffer
-	err := write(&out, gitmmd.Options{
+	err = write(&out, gitmmd.Options{
 		Dir:      *dir,
 		Base:     flag.Arg(0),
 		Width:    *width,
@@ -86,6 +117,7 @@ func main() {
 		Skip:     skip,
 		Sep:      *sep,
 		Theme:    *theme,
+		Title:    titleText,
 		Fetch:    *fetch,
 		Markdown: *md,
 	})
