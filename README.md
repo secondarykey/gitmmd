@@ -15,9 +15,30 @@ gitGraph
   commit id: "e5f6a7b 説明を足す"
 ```
 
+`-ascii` を付けると、同じ図をコンソールでそのまま読めます。
+
+```
+                1   2   3   4   5   6
+
+origin/main     ●───○───●┐         ┌●
+                         │         │
+feature/login            │ ┌●───◆  │
+                         │ │       │
+                         ├─┘       │
+                         └─────────┘
+
+1  a1b2c3d 最初の版 [v1.0.0]
+2  ⋯ +12
+3  b2c3d4e 一覧を直す
+4  c3d4e5f ログイン画面
+5  d4e5f6a 入力の確認
+6  e5f6a7b 説明を足す
+```
+
 ## こんなことができます
 
 - **ブランチの全体を眺める** — 分かれ目・取り込み・先頭だけを残し、途中のコミットは「⋯ +12」のようにまとめます
+- **コンソールで見る** — テキストの図にできます。Node.js もブラウザも要りません
 - **push していないものを見つける** — まだ origin に無いコミットは、目立つ点で描きます
 - **見たいものだけにする** — 描かないブランチを選んだり、縦向きやテーマを変えたりできます
 - **エージェントに見せてもらう** — Claude Code などのスキルとして入れると、`/gitmmd` で図が出ます
@@ -43,7 +64,9 @@ gitmmd -w 0                 # 件名を出さない(既定は 16 文字まで)
 gitmmd -tb                  # 縦向きに描く
 gitmmd -theme dark          # mermaid のテーマ(default・dark・forest・neutral・base)
 gitmmd -sep '・'            # 同じコミットを指すブランチ名を「・」でつなぐ(既定は改行の <br>)
+gitmmd -ascii               # コンソールで読めるテキストの図にする(-md とは一緒に使えない)
 gitmmd -md                  # ```mermaid で囲む
+gitmmd -licenses            # 使っているソフトウェアの著作権表示を出す
 gitmmd --version            # バージョンを出す
 ```
 
@@ -78,6 +101,22 @@ err := gitmmd.Write(os.Stdout, opt) // io.Writer ならどこへでも書ける
 
 `Options` の項目はコマンドの引数と 1 対 1 で対応する(`Dir` が `-C`、`Skip` が `-x`、`Markdown` が `-md`)。
 
+テキストの図にするときは、できた gitGraph を `ascii.Render` に渡す。JS エンジンが入るので別のパッケージに分けてあり、使わなければ exe は大きくならない。
+
+```go
+import "github.com/secondarykey/gitmmd/ascii"
+
+opt.Sep = "・" // テキストの図では <br> が改行にならない
+var src strings.Builder
+err := gitmmd.Write(&src, opt)
+text, err := ascii.Render(src.String())
+```
+
 ## くわしい説明
 
 - [描き方](_docs/drawing.md) — 何を残して何をまとめるか、点の印と名前の意味
+- [テキストの図](_docs/ascii.md) — `-ascii` のしくみと、Mermaid の版の上げ方
+
+## 使っているソフトウェア
+
+`-ascii` は [Mermaid](https://github.com/mermaid-js/mermaid)(MIT License)の gitGraph を [QuickJS](https://pkg.go.dev/modernc.org/quickjs) で動かしている。著作権表示は [ascii/THIRD_PARTY_NOTICES](ascii/THIRD_PARTY_NOTICES)。

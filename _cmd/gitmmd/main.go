@@ -6,13 +6,16 @@
 package main
 
 import (
+	"bytes"
 	_ "embed"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 
 	"github.com/secondarykey/gitmmd"
+	"github.com/secondarykey/gitmmd/ascii"
 )
 
 // version はコマンドのバージョン。_cmd/gitmmd/version(唯一の正)を埋め込む
@@ -38,6 +41,8 @@ func main() {
 	theme := flag.String("theme", "", "mermaid のテーマ("+strings.Join(gitmmd.Themes, "・")+")")
 	sep := flag.String("sep", "<br>", "同じコミットを指すブランチ名のつなぎ(既定は改行。例: -sep '・')")
 	md := flag.Bool("md", false, "```mermaid で囲む")
+	text := flag.Bool("ascii", false, "コンソールで読めるテキストの図にする")
+	licenses := flag.Bool("licenses", false, "使っているソフトウェアの著作権表示を出す")
 	showVersion := flag.Bool("version", false, "バージョンを出す")
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "使い方: gitmmd [オプション] [起点のブランチ]")
@@ -48,12 +53,24 @@ func main() {
 		fmt.Println("gitmmd", strings.TrimSpace(version))
 		return
 	}
+	if *licenses {
+		fmt.Print(ascii.Notices)
+		return
+	}
 	if flag.NArg() > 1 {
 		flag.Usage()
 		os.Exit(2)
 	}
+	if *text && *md {
+		fmt.Fprintln(os.Stderr, "gitmmd: -ascii と -md は一緒に使えません")
+		os.Exit(2)
+	}
 
-	err := gitmmd.Write(os.Stdout, gitmmd.Options{
+	write := gitmmd.Write
+	if *text {
+		write = writeText
+	}
+	err := write(os.Stdout, gitmmd.Options{
 		Dir:      *dir,
 		Base:     flag.Arg(0),
 		Width:    *width,
@@ -70,4 +87,22 @@ func main() {
 		fmt.Fprintln(os.Stderr, "gitmmd:", err)
 		os.Exit(1)
 	}
+}
+
+// writeText は gitmmd.Write の図をテキストにして書く。
+// JS エンジンを抱えるので、ライブラリ(ルートのパッケージ)ではなくここでつなぐ
+func writeText(w io.Writer, opt gitmmd.Options) error {
+	if opt.Sep == "" || opt.Sep == "<br>" {
+		opt.Sep = "・" // テキストの図では <br> が改行にならない
+	}
+	var src bytes.Buffer
+	if err := gitmmd.Write(&src, opt); err != nil {
+		return err
+	}
+	out, err := ascii.Render(src.String())
+	if err != nil {
+		return err
+	}
+	_, err = io.WriteString(w, out)
+	return err
 }

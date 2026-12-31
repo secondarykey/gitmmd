@@ -1,0 +1,14 @@
+%%{init: {'theme': 'dark', 'gitGraph': {'mainBranchName': 'origin/main'}}}%%
+gitGraph TB:
+  commit id: "1111111 @main"
+  commit id: "2222222" tag: "v1"
+  branch "feat・feat-copy"
+  commit id: "3333333 一つ目"
+  commit id: "4444444 二つ目" type: HIGHLIGHT
+  branch "sub"
+  commit id: "5555555 sub の作業" type: HIGHLIGHT
+  checkout origin/main
+  commit id: "⋯ +2" type: REVERSE
+  commit id: "6666666" tag: "v2"
+  checkout "sub"
+  merge origin/main id: "7777777 ⇐ origin/main" type: HIGHLIGHT

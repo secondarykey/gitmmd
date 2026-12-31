@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@mermaid-js/diagram-gitgraph": "13.0.0",
+    "@mermaid-js/mermaid-base": "13.0.0",
+    "esbuild": "0.28.2",
+    "mermaid": "13.0.0"
+  }
+}
