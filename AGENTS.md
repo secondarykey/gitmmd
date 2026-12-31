@@ -14,6 +14,19 @@ go test ./... ./_cmd/gitmmd   # テストは一時フォルダに Git リポジ�
 go install ./_cmd/gitmmd   # 入れるのは本人がする
 ```
 
+## リリース
+
+1. `_cmd/gitmmd/version` を書き換え、`chore: バージョンを X.Y.Z にする` でそのファイルだけをコミットする
+2. `go vet` と `go test`(上のコマンド)を通し、main に取り込む
+3. 版を上げたコミットに `vX.Y.Z` のタグを付け(注釈なし)、main とタグを push する。`go install …@latest` はタグを見るので、push するまで新しい版は入らない
+
+   ```powershell
+   git tag vX.Y.Z <版を上げたコミット>
+   git push origin main vX.Y.Z
+   ```
+
+push とタグ付けは、頼まれたときだけする。
+
 ## 作り
 
 - `gitmmd.go` — 公開する API。`Options`・`DefaultOptions`・`Themes`・`Write`。テーマの確認、`Fetch`、`Markdown` の囲みもここ

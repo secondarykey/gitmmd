@@ -46,6 +46,8 @@ feature/login            │ ┌●───◆  │
 
 ## 使いはじめる
 
+Go 1.26 以上が要る。
+
 ```
 go install github.com/secondarykey/gitmmd/_cmd/gitmmd@latest
 ```
