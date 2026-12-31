@@ -18,6 +18,7 @@ import (
 type Options struct {
 	Dir      string   // 描くリポジトリのフォルダ。空ならカレント
 	Base     string   // 起点のブランチ。空なら origin/HEAD(無ければ origin/main・origin/master)
+	Local    bool     // origin を見ずに、手元のブランチだけで描く。Base が空なら今いるブランチを起点にし、Fetch は無視する
 	Width    int      // 件名を何文字まで出すか。0 なら件名を出さない
 	Tags     int      // 新しい順に何個のタグを付けるか。0 なら付けない
 	Fold     int      // push していないコミットがこの数を超えて続いたらまとめる。0 ならまとめない
@@ -63,7 +64,7 @@ func Write(w io.Writer, opt Options) error {
 		return fmt.Errorf("テーマ %q はありません(%v)", opt.Theme, Themes)
 	}
 	g := &repo{Dir: opt.Dir}
-	if opt.Fetch {
+	if opt.Fetch && !opt.Local {
 		if _, err := g.run("fetch", "--prune", "--all", "--quiet"); err != nil {
 			return err
 		}

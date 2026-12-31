@@ -239,3 +239,70 @@ func TestRepoName(t *testing.T) {
 		t.Error("リポジトリでないのにエラーにならない")
 	}
 }
+
+func TestLocal(t *testing.T) {
+	g, git := newRepo(t)
+	commit := func(msg string) string {
+		git("commit", "-q", "--allow-empty", "-m", msg)
+		return git("rev-parse", "HEAD")[:7]
+	}
+	// origin には feat の途中まであるが、-local では見ない
+	c1 := commit("c1")
+	git("checkout", "-q", "-b", "feat")
+	f1 := commit("f1")
+	f2 := commit("f2")
+	git("update-ref", "refs/remotes/origin/feat", "HEAD")
+	f3 := commit("f3")
+	git("checkout", "-q", "main")
+	c2 := commit("c2")
+	git("checkout", "-q", "-b", "fix/now")
+	x1 := commit("x1")
+
+	// つながらない origin でも、Fetch は無視されるので失敗しない
+	git("remote", "add", "origin", "./no-such-repo")
+	write := func(opt Options) string {
+		t.Helper()
+		opt.Dir, opt.Local, opt.Fetch = g.Dir, true, true
+		var sb strings.Builder
+		if err := Write(&sb, opt); err != nil {
+			t.Fatal(err)
+		}
+		return sb.String()
+	}
+	check := func(got, want string) {
+		t.Helper()
+		if got != want {
+			t.Errorf("got:\n%s\nwant:\n%s", got, want)
+		}
+	}
+	graph := func(base, feat string) string {
+		return `%%{init: {'gitGraph': {'mainBranchName': '` + base + `'}}}%%
+gitGraph
+  commit id: "` + c1 + `"
+  branch "feat"
+` + feat + `  checkout ` + base + `
+`
+	}
+	one := `  commit id: "` + f1 + ` f1"
+  commit id: "` + f2 + ` f2"
+  commit id: "` + f3 + ` f3"
+`
+	check(write(Options{Width: 16}), graph("fix/now", one)+`  commit id: "`+c2+` @main"
+  commit id: "`+x1+`"
+`)
+	check(write(Options{Width: 16, Fold: 1}), graph("fix/now", `  commit id: "⋯ +2" type: REVERSE
+  commit id: "`+f3+` f3"
+`)+`  commit id: "`+c2+` @main"
+  commit id: "`+x1+`"
+`)
+	// 起点を渡せば、そのブランチから描く
+	check(write(Options{Width: 16, Base: "main"}), graph("main", one)+`  commit id: "`+c2+`"
+  branch "fix/now"
+  commit id: "`+x1+` x1"
+`)
+	// ブランチの上にいないときは HEAD
+	git("checkout", "-q", "--detach")
+	check(write(Options{Width: 16}), graph("HEAD", one)+`  commit id: "`+c2+` @main"
+  commit id: "`+x1+` @fix/now"
+`)
+}

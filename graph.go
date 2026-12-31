@@ -123,6 +123,12 @@ func (b *builder) build() (string, error) {
 
 func (b *builder) resolveBase() error {
 	name := b.opt.Base
+	if name == "" && b.opt.Local {
+		name = "HEAD" // ブランチの上にいないとき
+		if s, err := b.g.run("symbolic-ref", "--short", "-q", "HEAD"); err == nil && s != "" {
+			name = s
+		}
+	}
 	if name == "" {
 		// origin/HEAD は clone したときにしか作られないので、無ければ main・master を見る
 		if s, err := b.g.run("symbolic-ref", "--short", "refs/remotes/origin/HEAD"); err == nil {
@@ -136,7 +142,7 @@ func (b *builder) resolveBase() error {
 			}
 		}
 		if name == "" {
-			return fmt.Errorf("origin/HEAD・origin/main・origin/master が無いので、起点のブランチを渡してください(例: gitmmd origin/develop)")
+			return fmt.Errorf("origin/HEAD・origin/main・origin/master が無いので、起点のブランチを渡すか(例: gitmmd origin/develop)、-local を付けてください")
 		}
 	}
 	h, err := b.g.revParse(name)
@@ -279,6 +285,9 @@ func (b *builder) sortNames(ns []string) {
 }
 
 func (b *builder) readUnpushed() error {
+	if b.opt.Local {
+		return nil
+	}
 	args := []string{"rev-list", "--branches", b.baseHash, "--not", "--remotes=" + b.remote}
 	ls, err := b.g.lines(args...)
 	if err != nil {
@@ -555,7 +564,7 @@ func (b *builder) lineNodes(li int) error {
 
 	prev := ln.fork
 	var pending []*gitCommit // まとめてよいコミット(push 済み)
-	var local []*gitCommit   // push していないコミット
+	var local []*gitCommit   // 1 つずつ描くコミット(push していないもの。Local ならすべて)
 	put := func(n *node, last string) {
 		n.tags = append(n.tags, b.tagAt[last]...)
 		b.lineNode[last] = n
@@ -586,7 +595,11 @@ func (b *builder) lineNodes(li int) error {
 				return err
 			}
 			c := local[len(local)-1]
-			put(b.add(li, last, fmt.Sprintf("⋯ ↑%d", n), typeReverse, c.Time), last)
+			mark := "↑" // origin より先
+			if b.opt.Local {
+				mark = "+"
+			}
+			put(b.add(li, last, fmt.Sprintf("⋯ %s%d", mark, n), typeReverse, c.Time), last)
 			return nil
 		}
 		for _, c := range local {
@@ -619,7 +632,7 @@ func (b *builder) lineNodes(li int) error {
 			continue
 		}
 		var err error
-		if b.unpushed[c.Hash] {
+		if b.unpushed[c.Hash] || b.opt.Local {
 			if err = flush(); err == nil {
 				local = append(local, c)
 				if stop[c.Hash] {

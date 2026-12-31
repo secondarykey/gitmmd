@@ -2,7 +2,7 @@
 //
 //	gitmmd [オプション] [起点のブランチ]
 //
-// 起点を省くと origin/HEAD(無ければ origin/main・origin/master)を使う。
+// 起点を省くと origin/HEAD(無ければ origin/main・origin/master)を使う。-local なら今いるブランチを使う。
 package main
 
 import (
@@ -57,8 +57,9 @@ func main() {
 	var skip patterns
 	width := flag.Int("w", def.Width, "件名を何文字まで出すか(0 で出さない)")
 	tags := flag.Int("tag", def.Tags, "新しい順に何個のタグを付けるか(0 で付けない)")
-	fold := flag.Int("fold", 0, "push していないコミットがこの数を超えて続いたらまとめる(0 でまとめない)")
+	fold := flag.Int("fold", 0, "push していないコミット(-local ならどのコミットも)がこの数を超えて続いたらまとめる(0 でまとめない)")
 	flag.Var(&skip, "x", "描かないブランチのパターン(例: 'claude/*')。何度でも書ける")
+	local := flag.Bool("local", false, "origin を見ずに、今いるブランチを起点にして手元のブランチだけで描く(-fetch は無視する)")
 	fetch := flag.Bool("fetch", false, "描く前に git fetch --prune --all する")
 	tb := flag.Bool("tb", false, "縦向きに描く")
 	dir := flag.String("C", "", "このフォルダのリポジトリを描く")
@@ -110,6 +111,7 @@ func main() {
 	err = write(&out, gitmmd.Options{
 		Dir:      *dir,
 		Base:     flag.Arg(0),
+		Local:    *local,
 		Width:    *width,
 		Tags:     *tags,
 		Fold:     *fold,

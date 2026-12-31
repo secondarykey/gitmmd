@@ -16,6 +16,7 @@ Draw the local branches of the current Git repository as a Mermaid gitGraph. By 
    Without a base branch, the base is origin's default branch (origin/HEAD, else origin/main or origin/master).
    Main arguments:
    - `<base branch>` — the branch to start from, such as `origin/main`
+   - `-local` — do not look at origin: draw only the local branches, starting from the current one (or from the given base). It never uses the network, even with `-fetch`
    - `-tag N` — number of newest tags to show (default 2, 0 for none)
    - `-fold N` — collapse runs of more than N unpushed commits
    - `-x <pattern>` — leave out matching branches, such as `-x 'claude/*'` (repeatable)
@@ -40,7 +41,7 @@ Draw the local branches of the current Git repository as a Mermaid gitGraph. By 
 ## Errors
 
 - In a repository with no origin, drop `-fetch` and run again with a local branch name as the base, such as `gitmmd main`.
-- `flag provided but not defined` for `-ascii`, `-svg`, `-o` or `-title` means gitmmd is older than 0.3.1. Tell the user to update it with the `go install` command in step 1 and stop.
+- `flag provided but not defined` means the installed gitmmd is too old for that argument. Tell the user to update it with the `go install` command in step 1 and stop.
 - `-ascii`, `-svg` and `-md` cannot be used together. Ask which one the user wants.
 
 ## How to read the graph
@@ -48,7 +49,7 @@ Draw the local branches of the current Git repository as a Mermaid gitGraph. By 
 - The first line is the base branch. Collapsed runs of commits are shown as `⋯ +N` (N commits) with a cross mark.
 - With `-fold`, collapsed runs of unpushed commits are shown as `⋯ ↑N` (N commits ahead of origin).
 - A merge commit is labeled `<hash> ⇐ <source>`, where the source is the branch it merged.
-- Highlighted (filled square) commits exist on no origin branch, so they are not pushed.
+- Highlighted (filled square) commits exist on no origin branch, so they are not pushed. With `-local` nothing is highlighted, so the graph does not tell what is pushed.
 - Branches pointing at the same commit share one line; their names are stacked on separate lines in the branch label (joined with `・` with `-ascii` and `-svg`).
 - A local branch that is only behind the base gets no line; its name is written on the base commit as `@<name>`.
 - With `-ascii`, `●` is a pushed commit, `◆` is one that is not pushed, `○` is a collapsed run and `◎` is a merge. The numbers match the list below the graph.

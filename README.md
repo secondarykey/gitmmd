@@ -41,6 +41,7 @@ feature/login            │ ┌●───◆  │
 - **コンソールで見る** — テキストの図にできます。Node.js もブラウザも要りません
 - **画像にする** — SVG にできます。これも gitmmd だけでできます
 - **push していないものを見つける** — まだ origin に無いコミットは、目立つ点で描きます
+- **ネットワークなしで使う** — 通信するのは `-fetch` だけです。`-local` なら、origin の無いリポジトリでも今いるブランチから描けます
 - **見たいものだけにする** — 描かないブランチを選んだり、縦向きやテーマを変えたりできます
 - **エージェントに見せてもらう** — Claude Code などのスキルとして入れると、`/gitmmd` で図が出ます
 - **Go から使う** — ライブラリとしても呼べます
@@ -58,6 +59,8 @@ go install github.com/secondarykey/gitmmd/_cmd/gitmmd@latest
 ```
 gitmmd origin/main          # origin/main を起点にする
 gitmmd                      # origin/HEAD(無ければ origin/main・origin/master)を起点にする
+gitmmd -local               # origin を見ずに、今いるブランチを起点にして手元のブランチだけで描く
+gitmmd -local main          # 同じく、main を起点にする
 gitmmd -fetch               # 先に git fetch --prune --all する
 gitmmd -C D:/Go/Apps/blog   # そのフォルダのリポジトリを描く
 gitmmd -x 'claude/*'        # 描かないブランチ(path.Match のパターン。何度でも書ける)
@@ -80,7 +83,7 @@ gitmmd --version            # バージョンを出す
 
 `-o` はどの形でも使える。Windows PowerShell の `>` は日本語が化けることがあるので、ファイルにするときは `-o` を使う。
 
-`-fetch` を付けるか、先に `git fetch --prune` しておくと、origin の状態が今のものになる。
+`-fetch` を付けるか、先に `git fetch --prune` しておくと、origin の状態が今のものになる。`-local` のときは `-fetch` を付けても通信しない。
 
 ## Agent skill
 
