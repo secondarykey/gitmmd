@@ -7,13 +7,14 @@ import { ascii } from '@mermaid-js/diagram-gitgraph/ascii';
 const mermaid = createMermaid();
 const ready = mermaid.registerPlugins([{ ...gitGraph, ascii }]);
 
-// 結果は Go から読めるように gitmmdResult へ置く
-globalThis.gitmmdRender = (src) => {
+// format は 'ascii' か 'svg'。結果は Go から読めるように gitmmdResult へ置く
+globalThis.gitmmdRender = (src, format) => {
   globalThis.gitmmdResult = undefined;
   Promise.resolve(ready)
-    .then(() => mermaid.render('g', src, { format: 'ascii' }))
+    .then(() => mermaid.prepare(src, { format }))
+    .then(() => mermaid.renderSync(src, { format }))
     .then(
-      (r) => (globalThis.gitmmdResult = JSON.stringify({ text: r.text })),
+      (r) => (globalThis.gitmmdResult = JSON.stringify({ text: format === 'svg' ? r.svg : r.text })),
       (e) => (globalThis.gitmmdResult = JSON.stringify({ error: String(e?.message ?? e) })),
     );
 };

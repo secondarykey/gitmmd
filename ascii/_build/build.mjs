@@ -81,11 +81,13 @@ writeFileSync(
 // 3. テストの見本。公式の CLI の出力をそのまま置く
 const data = join(out, 'testdata');
 for (const f of readdirSync(data).filter((f) => f.endsWith('.mmd'))) {
-  const text = execFileSync(
-    process.execPath,
-    [join(pkgDir('mermaid'), 'dist/cli.js'), 'render', join(data, f), '--format', 'ascii'],
-    { encoding: 'utf8' },
-  );
-  writeFileSync(join(data, f.replace(/\.mmd$/, '.txt')), text);
+  for (const [format, ext] of [['ascii', '.txt'], ['svg', '.svg']]) {
+    const text = execFileSync(
+      process.execPath,
+      [join(pkgDir('mermaid'), 'dist/cli.js'), 'render', join(data, f), '--format', format],
+      { encoding: 'utf8' },
+    );
+    writeFileSync(join(data, f.replace(/\.mmd$/, ext)), text);
+  }
 }
 console.log(`Mermaid ${version}: npm ${npm.size} 個、Go のモジュール ${mods.size} 個`);

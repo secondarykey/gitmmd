@@ -17,23 +17,25 @@ func readFile(t *testing.T, path string) string {
 	return strings.ReplaceAll(string(b), "\r\n", "\n")
 }
 
-// 見本(testdata/*.txt)は Mermaid の公式 CLI の出力。ascii/_build の npm run build で作り直す
+// 見本(testdata/*.txt・*.svg)は Mermaid の公式 CLI の出力。ascii/_build の npm run build で作り直す
 func TestRender(t *testing.T) {
 	files, err := filepath.Glob("testdata/*.mmd")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("見本が無い: %v", err)
 	}
 	for _, f := range files {
-		t.Run(filepath.Base(f), func(t *testing.T) {
-			got, err := Render(readFile(t, f))
-			if err != nil {
-				t.Fatal(err)
-			}
-			want := readFile(t, strings.TrimSuffix(f, ".mmd")+".txt")
-			if got != want {
-				t.Errorf("got:\n%s\nwant:\n%s", got, want)
-			}
-		})
+		for ext, render := range map[string]func(string) (string, error){".txt": Render, ".svg": RenderSVG} {
+			name := strings.TrimSuffix(f, ".mmd") + ext
+			t.Run(filepath.Base(name), func(t *testing.T) {
+				got, err := render(readFile(t, f))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if want := readFile(t, name); got != want {
+					t.Errorf("got:\n%s\nwant:\n%s", got, want)
+				}
+			})
+		}
 	}
 }
 
@@ -44,6 +46,9 @@ func TestRenderError(t *testing.T) {
 	} {
 		if out, err := Render(src); err == nil {
 			t.Errorf("%s: エラーにならない:\n%s", name, out)
+		}
+		if out, err := RenderSVG(src); err == nil {
+			t.Errorf("%s: SVG でエラーにならない:\n%s", name, out)
 		}
 	}
 }

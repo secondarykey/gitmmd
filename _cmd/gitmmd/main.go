@@ -42,6 +42,8 @@ func main() {
 	sep := flag.String("sep", "<br>", "同じコミットを指すブランチ名のつなぎ(既定は改行。例: -sep '・')")
 	md := flag.Bool("md", false, "```mermaid で囲む")
 	text := flag.Bool("ascii", false, "コンソールで読めるテキストの図にする")
+	svg := flag.Bool("svg", false, "SVG にする(例: gitmmd -svg -o branches.svg)")
+	output := flag.String("o", "", "標準出力ではなく、このファイルに書く")
 	licenses := flag.Bool("licenses", false, "使っているソフトウェアの著作権表示を出す")
 	showVersion := flag.Bool("version", false, "バージョンを出す")
 	flag.Usage = func() {
@@ -61,16 +63,20 @@ func main() {
 		flag.Usage()
 		os.Exit(2)
 	}
-	if *text && *md {
-		fmt.Fprintln(os.Stderr, "gitmmd: -ascii と -md は一緒に使えません")
+	if *text && *svg || *text && *md || *svg && *md {
+		fmt.Fprintln(os.Stderr, "gitmmd: -ascii・-svg・-md は一緒に使えません")
 		os.Exit(2)
 	}
 
 	write := gitmmd.Write
-	if *text {
+	switch {
+	case *text:
 		write = writeText
+	case *svg:
+		write = writeSVG
 	}
-	err := write(os.Stdout, gitmmd.Options{
+	var out bytes.Buffer
+	err := write(&out, gitmmd.Options{
 		Dir:      *dir,
 		Base:     flag.Arg(0),
 		Width:    *width,
@@ -83,23 +89,40 @@ func main() {
 		Fetch:    *fetch,
 		Markdown: *md,
 	})
+	if err == nil {
+		if *output != "" {
+			err = os.WriteFile(*output, out.Bytes(), 0o644)
+		} else {
+			_, err = out.WriteTo(os.Stdout)
+		}
+	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "gitmmd:", err)
 		os.Exit(1)
 	}
 }
 
-// writeText は gitmmd.Write の図をテキストにして書く。
-// JS エンジンを抱えるので、ライブラリ(ルートのパッケージ)ではなくここでつなぐ
+// writeText は gitmmd.Write の図をテキストにして書く
 func writeText(w io.Writer, opt gitmmd.Options) error {
+	return convert(w, opt, ascii.Render)
+}
+
+// writeSVG は gitmmd.Write の図を SVG にして書く
+func writeSVG(w io.Writer, opt gitmmd.Options) error {
+	return convert(w, opt, ascii.RenderSVG)
+}
+
+// convert は gitmmd.Write の図を render に通して書く。
+// JS エンジンを抱えるので、ライブラリ(ルートのパッケージ)ではなくここでつなぐ
+func convert(w io.Writer, opt gitmmd.Options, render func(string) (string, error)) error {
 	if opt.Sep == "" || opt.Sep == "<br>" {
-		opt.Sep = "・" // テキストの図では <br> が改行にならない
+		opt.Sep = "・" // Mermaid 13 ではブランチ名の <br> が改行にならず、そのまま出る
 	}
 	var src bytes.Buffer
 	if err := gitmmd.Write(&src, opt); err != nil {
 		return err
 	}
-	out, err := ascii.Render(src.String())
+	out, err := render(src.String())
 	if err != nil {
 		return err
 	}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/xml"
 	"os/exec"
 	"strings"
 	"testing"
@@ -8,7 +9,9 @@ import (
 	"github.com/secondarykey/gitmmd"
 )
 
-func TestWriteText(t *testing.T) {
+// newRepo は origin/main から分かれた線に、同じコミットのブランチが 2 つあるリポジトリを作る
+func newRepo(t *testing.T) gitmmd.Options {
+	t.Helper()
 	dir := t.TempDir()
 	for _, args := range [][]string{
 		{"init", "-q", "-b", "main"},
@@ -27,12 +30,33 @@ func TestWriteText(t *testing.T) {
 	opt := gitmmd.DefaultOptions()
 	opt.Dir = dir
 	opt.Base = "origin/main"
+	return opt
+}
+
+func TestWriteText(t *testing.T) {
+	opt := newRepo(t)
 	var sb strings.Builder
 	if err := writeText(&sb, opt); err != nil {
 		t.Fatal(err)
 	}
 	got := sb.String()
 	for _, want := range []string{"\norigin/main ", "\nfeat・feat-copy ", "◆", " 作業\n"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("%q が無い:\n%s", want, got)
+		}
+	}
+}
+
+func TestWriteSVG(t *testing.T) {
+	var sb strings.Builder
+	if err := writeSVG(&sb, newRepo(t)); err != nil {
+		t.Fatal(err)
+	}
+	got := sb.String()
+	if err := xml.Unmarshal([]byte(got), new(struct{})); err != nil {
+		t.Fatalf("XML として読めない: %v\n%s", err, got)
+	}
+	for _, want := range []string{"<svg ", ">feat・feat-copy<", "作業"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("%q が無い:\n%s", want, got)
 		}

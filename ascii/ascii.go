@@ -1,4 +1,4 @@
-// Package ascii は gitGraph の文を、コンソールで読めるテキストの図にする。
+// Package ascii は gitGraph の文を、コンソールで読めるテキストの図や SVG にする。
 //
 // 描くのは Mermaid そのもの。gitGraph の部分だけをまとめた JS(mermaid.js)を埋め込み、
 // Go で書かれた QuickJS で動かすので、Node.js もブラウザも要らない。
@@ -24,6 +24,15 @@ var Notices string
 
 // Render は gitGraph の文 src をテキストの図にする。最後は改行で終わる
 func Render(src string) (string, error) {
+	return render(src, "ascii")
+}
+
+// RenderSVG は gitGraph の文 src を SVG にする。最後は改行で終わる
+func RenderSVG(src string) (string, error) {
+	return render(src, "svg")
+}
+
+func render(src, format string) (string, error) {
 	vm, err := quickjs.NewVM()
 	if err != nil {
 		return "", fmt.Errorf("JS エンジンを始められません: %w", err)
@@ -33,7 +42,7 @@ func Render(src string) (string, error) {
 	if _, err := vm.Eval(script+";0", quickjs.EvalGlobal); err != nil {
 		return "", fmt.Errorf("Mermaid を読み込めません: %w", err)
 	}
-	if _, err := vm.Call("gitmmdRender", src); err != nil {
+	if _, err := vm.Call("gitmmdRender", src, format); err != nil {
 		return "", fmt.Errorf("Mermaid: %w", err)
 	}
 	if _, err := vm.ExecutePendingJobs(); err != nil {

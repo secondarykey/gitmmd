@@ -39,6 +39,7 @@ feature/login            │ ┌●───◆  │
 
 - **ブランチの全体を眺める** — 分かれ目・取り込み・先頭だけを残し、途中のコミットは「⋯ +12」のようにまとめます
 - **コンソールで見る** — テキストの図にできます。Node.js もブラウザも要りません
+- **画像にする** — SVG にできます。これも gitmmd だけでできます
 - **push していないものを見つける** — まだ origin に無いコミットは、目立つ点で描きます
 - **見たいものだけにする** — 描かないブランチを選んだり、縦向きやテーマを変えたりできます
 - **エージェントに見せてもらう** — Claude Code などのスキルとして入れると、`/gitmmd` で図が出ます
@@ -66,11 +67,16 @@ gitmmd -w 0                 # 件名を出さない(既定は 16 文字まで)
 gitmmd -tb                  # 縦向きに描く
 gitmmd -theme dark          # mermaid のテーマ(default・dark・forest・neutral・base)
 gitmmd -sep '・'            # 同じコミットを指すブランチ名を「・」でつなぐ(既定は改行の <br>)
-gitmmd -ascii               # コンソールで読めるテキストの図にする(-md とは一緒に使えない)
+gitmmd -ascii               # コンソールで読めるテキストの図にする
+gitmmd -svg -o branches.svg # SVG にしてファイルに書く
 gitmmd -md                  # ```mermaid で囲む
 gitmmd -licenses            # 使っているソフトウェアの著作権表示を出す
 gitmmd --version            # バージョンを出す
 ```
+
+`-ascii`・`-svg`・`-md` は 1 つだけ選ぶ。
+
+`-o` はどの形でも使える。Windows PowerShell の `>` は日本語が化けることがあるので、ファイルにするときは `-o` を使う。
 
 `-fetch` を付けるか、先に `git fetch --prune` しておくと、origin の状態が今のものになる。
 
@@ -103,12 +109,12 @@ err := gitmmd.Write(os.Stdout, opt) // io.Writer ならどこへでも書ける
 
 `Options` の項目はコマンドの引数と 1 対 1 で対応する(`Dir` が `-C`、`Skip` が `-x`、`Markdown` が `-md`)。
 
-テキストの図にするときは、できた gitGraph を `ascii.Render` に渡す。JS エンジンが入るので別のパッケージに分けてあり、使わなければ exe は大きくならない。
+テキストの図にするときは、できた gitGraph を `ascii.Render` に、SVG にするときは `ascii.RenderSVG` に渡す。JS エンジンが入るので別のパッケージに分けてあり、使わなければ exe は大きくならない。
 
 ```go
 import "github.com/secondarykey/gitmmd/ascii"
 
-opt.Sep = "・" // テキストの図では <br> が改行にならない
+opt.Sep = "・" // どちらの図でも <br> は改行にならない
 var src strings.Builder
 err := gitmmd.Write(&src, opt)
 text, err := ascii.Render(src.String())
@@ -117,8 +123,8 @@ text, err := ascii.Render(src.String())
 ## くわしい説明
 
 - [描き方](_docs/drawing.md) — 何を残して何をまとめるか、点の印と名前の意味
-- [テキストの図](_docs/ascii.md) — `-ascii` のしくみと、Mermaid の版の上げ方
+- [テキストの図と SVG](_docs/ascii.md) — `-ascii`・`-svg` のしくみと、Mermaid の版の上げ方
 
 ## 使っているソフトウェア
 
-`-ascii` は [Mermaid](https://github.com/mermaid-js/mermaid)(MIT License)の gitGraph を [QuickJS](https://pkg.go.dev/modernc.org/quickjs) で動かしている。著作権表示は [ascii/THIRD_PARTY_NOTICES](ascii/THIRD_PARTY_NOTICES)。
+`-ascii` と `-svg` は [Mermaid](https://github.com/mermaid-js/mermaid)(MIT License)の gitGraph を [QuickJS](https://pkg.go.dev/modernc.org/quickjs) で動かしている。著作権表示は [ascii/THIRD_PARTY_NOTICES](ascii/THIRD_PARTY_NOTICES)。
