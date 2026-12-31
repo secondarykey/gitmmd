@@ -60,7 +60,8 @@ go install github.com/secondarykey/gitmmd/_cmd/gitmmd@latest
 gitmmd origin/main          # origin/main を起点にする
 gitmmd                      # origin/HEAD(無ければ origin/main・origin/master)を起点にする
 gitmmd -local               # origin を見ずに、今いるブランチを起点にして手元のブランチだけで描く
-gitmmd -local main          # 同じく、main を起点にする
+gitmmd -local -fold 3       # 3 個を超えて続くコミットはまとめる
+gitmmd -local main          # main を起点にする
 gitmmd -fetch               # 先に git fetch --prune --all する
 gitmmd -C D:/Go/Apps/blog   # そのフォルダのリポジトリを描く
 gitmmd -x 'claude/*'        # 描かないブランチ(path.Match のパターン。何度でも書ける)

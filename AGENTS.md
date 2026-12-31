@@ -36,7 +36,7 @@ push とタグ付けは、頼まれたときだけする。
 - `git.go` — git コマンドの呼び出し(`repo.Dir` のリポジトリで動く)
 - `graph.go` — 線と点を作る。手元のブランチを同じ先頭ごとにまとめ、祖先の側から順に first-parent をたどって線にコミットを割り当てる。起点の線は「描くところ」(分かれ目・取り込み元・タグ・遅れているブランチ・先頭)だけを残して間をまとめる
 - `render.go` — 点を描く順に並べて gitGraph の文にする。gitGraph は `branch` がいまの先頭から分かれ、`merge` が相手の線の先頭を取り込むので、その条件を満たす順に並べる。深い線(分かれた先)を先に描く。順序が組めないときは取り込みを 1 つ普通のコミットにする
-- origin は `refs/remotes/origin/*` で見る。起点が `upstream/main` のようにほかのリモートなら、そのリモートで見る。`Options.Local` のときは origin を見ない(`readUnpushed` を飛ばし、線のコミットは 1 つずつ描く)
+- origin は `refs/remotes/origin/*` で見る。起点が `upstream/main` のようにほかのリモートなら、そのリモートで見る。`Options.Local` のときは origin を見ない(`readUnpushed` を飛ばし、線のコミットは 1 つずつ描く。起点の線も `readOwn` が最後の分かれ目より先を 1 つずつにする)
 
 ## 気をつけること
 

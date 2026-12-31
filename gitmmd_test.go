@@ -12,6 +12,7 @@ import (
 // テスト用のリポジトリを作る。origin は refs/remotes/origin/* を直に置いて真似る
 func newRepo(t *testing.T) (*repo, func(args ...string) string) {
 	t.Helper()
+	t.Parallel() // git を何度も呼ぶので、テストどうしを並べて走らせる
 	dir := t.TempDir()
 	tick := 0
 	git := func(args ...string) string {
@@ -288,21 +289,86 @@ gitGraph
   commit id: "` + f3 + ` f3"
 `
 	check(write(Options{Width: 16}), graph("fix/now", one)+`  commit id: "`+c2+` @main"
-  commit id: "`+x1+`"
+  commit id: "`+x1+` x1"
 `)
 	check(write(Options{Width: 16, Fold: 1}), graph("fix/now", `  commit id: "⋯ +2" type: REVERSE
   commit id: "`+f3+` f3"
 `)+`  commit id: "`+c2+` @main"
-  commit id: "`+x1+`"
+  commit id: "`+x1+` x1"
 `)
 	// 起点を渡せば、そのブランチから描く
-	check(write(Options{Width: 16, Base: "main"}), graph("main", one)+`  commit id: "`+c2+`"
+	check(write(Options{Width: 16, Base: "main"}), graph("main", one)+`  commit id: "`+c2+` c2"
   branch "fix/now"
   commit id: "`+x1+` x1"
 `)
 	// ブランチの上にいないときは HEAD
 	git("checkout", "-q", "--detach")
 	check(write(Options{Width: 16}), graph("HEAD", one)+`  commit id: "`+c2+` @main"
-  commit id: "`+x1+` @fix/now"
+  commit id: "`+x1+` @fix/now x1"
+`)
+}
+
+// 今いるブランチの線は、最後の分かれ目より先を 1 つずつ件名付きで描く
+func TestLocalOwn(t *testing.T) {
+	g, git := newRepo(t)
+	commit := func(msg string) string {
+		git("commit", "-q", "--allow-empty", "-m", msg)
+		return git("rev-parse", "HEAD")[:7]
+	}
+	check := func(opt Options, want string) {
+		t.Helper()
+		opt.Local, opt.Width = true, 16
+		got, err := build(g, opt)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, got, _ = strings.Cut(got, "gitGraph\n")
+		if got != want {
+			t.Errorf("got:\n%s\nwant:\n%s", got, want)
+		}
+	}
+
+	// ブランチが 1 つだけなら、歴史のすべてを並べたりしない
+	commit("a1")
+	commit("a2")
+	a3 := commit("a3")
+	check(Options{}, `  commit id: "`+a3+` a3"
+`)
+
+	git("checkout", "-q", "-b", "work")
+	w1 := commit("w1")
+	w2 := commit("w2")
+	git("tag", "v1")
+	// main を進めて取り込む。取り込んだ側のコミットは描かない
+	git("checkout", "-q", "-b", "side", "main")
+	commit("s1")
+	commit("s2")
+	git("checkout", "-q", "work")
+	git("merge", "-q", "--no-ff", "-m", "side を取り込む", "side")
+	git("branch", "-q", "-D", "side")
+	m := git("rev-parse", "HEAD")[:7]
+	w3 := commit("w3")
+	w4 := commit("w4")
+	git("branch", "work-copy") // 先頭にいるだけのブランチは分かれ目にしない
+
+	check(Options{Tags: 1}, `  commit id: "`+a3+` @main"
+  commit id: "`+w1+` w1"
+  commit id: "`+w2+` w2" tag: "v1"
+  commit id: "`+m+` side を取り込む"
+  commit id: "`+w3+` w3"
+  commit id: "`+w4+` @work-copy w4"
+`)
+	// 2 つまでは 1 つずつ、超えたらまとめる
+	check(Options{Tags: 1, Fold: 2}, `  commit id: "`+a3+` @main"
+  commit id: "`+w1+` w1"
+  commit id: "`+w2+` w2" tag: "v1"
+  commit id: "`+m+` side を取り込む"
+  commit id: "`+w3+` w3"
+  commit id: "`+w4+` @work-copy w4"
+`)
+	check(Options{Tags: 1, Fold: 1}, `  commit id: "`+a3+` @main"
+  commit id: "⋯ +2" type: REVERSE tag: "v1"
+  commit id: "⋯ +4" type: REVERSE
+  commit id: "`+w4+` @work-copy w4"
 `)
 }

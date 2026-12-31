@@ -70,6 +70,7 @@ type builder struct {
 
 	chain   []string // 起点の first-parent の並び(古い順)
 	chainIx map[string]int
+	own     map[string]*gitCommit // 起点の線のうち件名付きで 1 つずつ描くもの(Local のときだけ)
 
 	ids       map[string]int
 	baseMerge map[string]*node // 取り込みのコミット → 起点の側の取り込み元の点
@@ -370,6 +371,7 @@ type baseKey struct {
 	labels     []string
 	tags       []string
 	individual bool
+	fork       bool // ほかのブランチがここから分かれている(または、ここで止まっている)
 	node       *node
 }
 
@@ -394,11 +396,12 @@ func (b *builder) baseNodes(behind map[string][]string) error {
 	for _, tip := range tips {
 		k := key(tip)
 		k.individual = true
+		k.fork = true
 		k.labels = append(k.labels, behind[tip]...)
 	}
 	for li := 1; li < len(b.lines); li++ {
 		if b.lines[li].parent == 0 {
-			key(b.lines[li].fork)
+			key(b.lines[li].fork).fork = true
 		}
 	}
 	for _, src := range b.mergeSrc {
@@ -413,6 +416,12 @@ func (b *builder) baseNodes(behind map[string][]string) error {
 		if b.g.isAncestor(h, b.baseHash) {
 			k := key(h)
 			k.tags = append(k.tags, ts...)
+		}
+	}
+
+	if b.opt.Local {
+		if err := b.readOwn(keys, key); err != nil {
+			return err
 		}
 	}
 
@@ -435,7 +444,11 @@ func (b *builder) baseNodes(behind map[string][]string) error {
 		case prev == "":
 			k.node, err = b.single(0, k.hash, k.labels)
 		case k.individual:
-			if err = b.runBefore(prev, k.hash); err == nil {
+			// 1 つ前のコミットがすぐ前にあるなら、取り込んだ側のコミットは描かない(分かれた線と同じ)
+			if b.own[k.hash] == nil || k.at == 0 || b.chain[k.at-1] != prev {
+				err = b.runBefore(prev, k.hash)
+			}
+			if err == nil {
 				k.node, err = b.single(0, k.hash, k.labels)
 			}
 		default:
@@ -459,6 +472,51 @@ func (b *builder) baseNodes(behind map[string][]string) error {
 			b.baseMerge[h] = keys[src.hash].node
 		}
 	}
+	return nil
+}
+
+// readOwn は起点の線のうち、最後にほかのブランチと分かれたところより先を 1 つずつ描くようにする。
+// 分かれ目が無ければ、どこからが自分の作業か分からないので、先頭に件名を付けるだけにする
+func (b *builder) readOwn(keys map[string]*baseKey, key func(string) *baseKey) error {
+	tip := len(b.chain) - 1
+	last := -1
+	for _, k := range keys {
+		// 先頭にいるブランチは、まだ分かれていない
+		if k.fork && k.at < tip {
+			last = max(last, k.at)
+		}
+	}
+	if last < 0 {
+		c, err := b.g.commit(b.baseHash)
+		b.own = map[string]*gitCommit{b.baseHash: c}
+		return err
+	}
+	cs, err := b.g.firstParentLog(b.baseHash, b.chain[last])
+	if err != nil {
+		return err
+	}
+	log := map[string]*gitCommit{}
+	for _, c := range cs {
+		log[c.Hash] = c
+	}
+	b.own = map[string]*gitCommit{b.baseHash: log[b.baseHash]}
+	var seg []string // 描くところ(タグ・取り込み元)で区切ったひと続き
+	flush := func() {
+		if b.opt.Fold <= 0 || len(seg) <= b.opt.Fold {
+			for _, h := range seg {
+				key(h).individual = true
+				b.own[h] = log[h]
+			}
+		}
+		seg = nil
+	}
+	for _, h := range b.chain[last+1 : tip] {
+		seg = append(seg, h)
+		if _, ok := keys[h]; ok {
+			flush()
+		}
+	}
+	flush()
 	return nil
 }
 
@@ -495,17 +553,23 @@ func (b *builder) runBefore(from, to string) error {
 
 // single は 1 つのコミットの点を足す
 func (b *builder) single(li int, h string, labels []string) (*node, error) {
-	c, err := b.g.commit(h)
-	if err != nil {
-		return nil, err
+	c := b.own[h]
+	if c == nil {
+		var err error
+		if c, err = b.g.commit(h); err != nil {
+			return nil, err
+		}
 	}
 	label := short(h)
 	if li == 0 {
 		if len(labels) > 0 {
 			label += " @" + strings.Join(labels, " @")
 		}
-	} else if s := b.subject(c.Subject); s != "" {
-		label += " " + s
+	}
+	if li != 0 || b.own[h] != nil {
+		if s := b.subject(c.Subject); s != "" {
+			label += " " + s
+		}
 	}
 	typ := typeNormal
 	if b.unpushed[h] {
