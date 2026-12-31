@@ -22,20 +22,26 @@ Draw the local branches of the current Git repository as a Mermaid gitGraph. By 
    - `-tb` — draw top to bottom
    - `-C <dir>` — draw the repository in another folder
    - `-theme <name>` — mermaid theme: default, dark, forest, neutral or base
+   - `-ascii` — draw the graph as text for the console instead of a gitGraph
+   - `-svg` — make an SVG; always use it with `-o <file>`
    - `-title` — put the repository folder name on the graph as its title, or `-title=<text>` for your own text (join it with `=`)
    - `-w N` — characters of each commit subject to show (default 16, 0 for none)
    - `-sep <text>` — how to join names of branches on the same commit (default `<br>`, a line break; for example `-sep '・'`)
-3. Show the output as is, in a ```mermaid code block.
-4. If the user gave nothing but gitmmd arguments (or nothing at all, such as a bare `/gitmmd`), stop here: reply with the graph only, with no explanation before or after it.
+3. Show the output as is, in a ```mermaid code block. Two arguments change this:
+   - `-ascii`: show it in a plain ``` code block with no language, not a mermaid one.
+   - `-svg`: write it with `-o <file>` and reply with the path of the file; do not paste the SVG. If the user gave no `-o`, choose a file in the system's temporary folder, not in the repository.
+4. If the user gave nothing but gitmmd arguments (or nothing at all, such as a bare `/gitmmd`), stop here: reply with the graph (or the path of the SVG) only, with no explanation before or after it.
 5. Only when the user's request asks for more than the graph (a question, or words such as "explain", "which branches can I delete", "what is unpushed"), answer it briefly below the graph. Useful points:
    - branches with unpushed commits, and how many commits each is ahead of origin
    - branches that are not merged into the base yet
    - branches that look safe to delete
-6. This is read-only. Change nothing other than the fetch.
+6. This is read-only. Change nothing in the repository other than the fetch, and write no file other than the one for `-o`.
 
 ## Errors
 
 - In a repository with no origin, drop `-fetch` and run again with a local branch name as the base, such as `gitmmd main`.
+- `flag provided but not defined` for `-ascii`, `-svg`, `-o` or `-title` means gitmmd is older than 0.3.1. Tell the user to update it with the `go install` command in step 1 and stop.
+- `-ascii`, `-svg` and `-md` cannot be used together. Ask which one the user wants.
 
 ## How to read the graph
 
@@ -43,5 +49,6 @@ Draw the local branches of the current Git repository as a Mermaid gitGraph. By 
 - With `-fold`, collapsed runs of unpushed commits are shown as `⋯ ↑N` (N commits ahead of origin).
 - A merge commit is labeled `<hash> ⇐ <source>`, where the source is the branch it merged.
 - Highlighted (filled square) commits exist on no origin branch, so they are not pushed.
-- Branches pointing at the same commit share one line; their names are stacked on separate lines in the branch label.
+- Branches pointing at the same commit share one line; their names are stacked on separate lines in the branch label (joined with `・` with `-ascii` and `-svg`).
 - A local branch that is only behind the base gets no line; its name is written on the base commit as `@<name>`.
+- With `-ascii`, `●` is a pushed commit, `◆` is one that is not pushed, `○` is a collapsed run and `◎` is a merge. The numbers match the list below the graph.
